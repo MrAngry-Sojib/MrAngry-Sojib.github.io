@@ -259,7 +259,8 @@ let myChar="angry",mode=null,roomCode="";
    works phone-to-phone on mobile networks). All brokers are used at once;
    whichever path delivers first wins and duplicates are dropped by id. */
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt",
- "wss://test.mosquitto.org:8081/mqtt"];
+ "wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt",
+ "wss://broker.connectmq.com:8084/mqtt"];
 let netClients=[],netBase="",myClientId="",hostClientId="",netSeq=0,netGen=0;
 let seenIds=new Set(),seenQ=[],lastSeqNet={},netOutbox=[],netTimers=[];
 let guestByChar={},lastSeenGuest={},lastHostAt=0,netStartedAt=0;
