@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>Pagal Garden: 2 Chabi</title>
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js';document.head.appendChild(s)"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#123d24;color:#fff;
@@ -254,7 +254,17 @@ const BEDS=[{x:420,y:330,rx:240,ry:105},{x:1780,y:330,rx:240,ry:105},{x:420,y:11
  {x:1780,y:1170,rx:240,ry:105},{x:1100,y:300,rx:270,ry:95},{x:1100,y:1200,rx:270,ry:95}];
 const REDUCED=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sprites={};ORDER.forEach(c=>{const i=new Image();i.src=CHARS[c].img;sprites[c]=i;});
-let myChar="angry",mode=null,peer=null,conns={},hostConn=null,roomCode="";
+let myChar="angry",mode=null,roomCode="";
+/* Live room transport: MQTT relay over secure WebSocket (no NAT traversal,
+   works phone-to-phone on mobile networks). All brokers are used at once;
+   whichever path delivers first wins and duplicates are dropped by id. */
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt",
+ "wss://test.mosquitto.org:8081/mqtt"];
+let netClients=[],netBase="",myClientId="",hostClientId="",netSeq=0,netGen=0;
+let seenIds=new Set(),seenQ=[],lastSeqNet={},netOutbox=[],netTimers=[];
+let guestByChar={},lastSeenGuest={},lastHostAt=0,netStartedAt=0;
+let hostClaimed=false,guestJoined=false,anyBroker=false,claimScheduled=false;
+let lastStartPub=null,lastEndMsg=null,curSeed=null,snapCount=0;
 let lobby={};ORDER.forEach(c=>lobby[c]={in:false,ready:false});
 let players={},botChars=[],boxes=[],pickups=[],holes=[],decor=[],bedFlowers=[],butterflies=[],petals=[];
 let particles=[],floaters=[],flyers=[],pendingRespawns=[];
@@ -316,80 +326,247 @@ function renderLobby(){
  else{sb.style.display="none";}
  $("readyBtn").textContent=lobby[myChar].ready?"😌 Ready Achhi (abar chaple cancel)":"✅ Ami Ready!";
 }
-function broadcast(msg){Object.values(conns).forEach(c=>{try{c.send(msg);}catch(e){}});}
-function sendHost(msg){if(hostConn){try{hostConn.send(msg);}catch(e){}}}
+function broadcast(msg,to){if(mode==="host")netPublish(netBase+"/host",msg,to||"all",
+ msg.t==="snap"||msg.t==="hostPing"?0:1);}
+function sendHost(msg){if(mode==="guest")netPublish(netBase+"/guest",msg,"host",
+ msg.t==="state"||msg.t==="ping"?0:1);}
 function resetLobby(){ORDER.forEach(c=>lobby[c]={in:false,ready:false});}
-function cleanupPeer(){try{if(peer)peer.destroy();}catch(e){}peer=null;conns={};hostConn=null;}
+function netPublish(topic,msg,to,qos){
+ if(!netBase)return;
+ const env={v:2,id:myClientId+":"+(++netSeq),seq:netSeq,from:myClientId,to:to,msg:msg};
+ const payload=JSON.stringify(env);
+ let sent=false;
+ netClients.forEach(cl=>{if(cl.connected&&!cl.dead){
+  try{cl.c.publish(topic,payload,{qos:qos});sent=true;}catch(e){}}});
+ if(!sent&&qos===1){netOutbox.push({topic:topic,payload:payload});
+  if(netOutbox.length>60)netOutbox.shift();}
+}
+function cleanupNet(delayEnd){
+ netGen++;
+ netTimers.forEach(t=>{clearInterval(t);clearTimeout(t);});netTimers=[];
+ const clients=netClients;netClients=[];netOutbox=[];netBase="";
+ guestByChar={};lastSeenGuest={};hostClaimed=false;guestJoined=false;hostClientId="";
+ const endAll=()=>clients.forEach(cl=>{try{cl.c.end(true);}catch(e){}});
+ if(delayEnd&&clients.length)setTimeout(endAll,300);else endAll();
+}
+function netTimer(fn,ms,repeat){
+ const t=repeat?setInterval(fn,ms):setTimeout(fn,ms);netTimers.push(t);return t;}
+function connectNet(code){
+ cleanupNet();
+ const gen=netGen;
+ myClientId="pg-"+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+ netSeq=0;seenIds=new Set();seenQ=[];lastSeqNet={};
+ netBase="pagal-garden-v2/"+code;
+ anyBroker=false;claimScheduled=false;lastHostAt=Date.now();netStartedAt=Date.now();
+ const topic=netBase+(mode==="host"?"/guest":"/host");
+ BROKERS.forEach(url=>{
+  let client;
+  try{client=mqtt.connect(url,{clientId:myClientId,clean:true,keepalive:30,
+   connectTimeout:8000,reconnectPeriod:3000,queueQoSZero:false,resubscribe:true});}
+  catch(e){return;}
+  const cl={c:client,connected:false,ever:false,dead:false,fails:0};
+  netClients.push(cl);
+  client.on("connect",()=>{if(gen!==netGen)return;
+   cl.connected=true;cl.ever=true;cl.fails=0;anyBroker=true;
+   try{client.subscribe(topic,{qos:1});}catch(e){}
+   if(netOutbox.length){const out=netOutbox;netOutbox=[];
+    out.forEach(o=>{try{client.publish(o.topic,o.payload,{qos:1});}catch(e){}});}
+   onBrokerUp();});
+  client.on("message",(tp,payload)=>{if(gen!==netGen)return;onNetMessage(payload);});
+  client.on("close",()=>{cl.connected=false;cl.fails++;});
+  client.on("offline",()=>{cl.connected=false;});
+  client.on("error",()=>{});
+ });
+ netTimer(netWatchdog,1000,true);
+}
+function onBrokerUp(){
+ if(mode==="host"){
+  /* probe: is another host already using this code on some broker? */
+  netPublish(netBase+"/guest",{t:"probe"},"all",1);
+  if(hostClaimed)broadcast({t:"hostPing",lobby:lobby});
+  else if(!claimScheduled){claimScheduled=true;
+   const gen=netGen;
+   netTimer(()=>{if(gen!==netGen||mode!=="host"||hostClaimed)return;
+    hostClaimed=true;lobby[myChar]={in:true,ready:false};
+    show("lobby");renderLobby();homeMsg("");
+    broadcast({t:"hostPing",lobby:lobby});},1600);}
+ }else if(mode==="guest"){
+  if(guestJoined)sendGuestPing();else sendHost({t:"join",char:myChar});
+ }
+}
+function onNetMessage(payload){
+ let env;try{env=JSON.parse(payload.toString());}catch(e){return;}
+ if(!env||env.v!==2||!env.msg||!env.msg.t||env.from===myClientId)return;
+ if(env.to!=="all"&&env.to!=="host"&&env.to!==myClientId)return;
+ if(mode==="guest"&&env.to==="host")return;
+ if(seenIds.has(env.id))return;
+ seenIds.add(env.id);seenQ.push(env.id);
+ if(seenQ.length>700)seenQ.splice(0,200).forEach(id=>seenIds.delete(id));
+ const t=env.msg.t;
+ if(t==="snap"||t==="state"||t==="lobby"||t==="hostPing"||t==="ping"){
+  const k=env.from+":"+t;
+  if(lastSeqNet[k]!=null&&env.seq<=lastSeqNet[k])return;
+  lastSeqNet[k]=env.seq;}
+ if(mode==="host")hostOnData(env.from,env.msg);
+ else if(mode==="guest")guestOnData(env.from,env.msg);
+}
+function netWatchdog(){
+ const now=Date.now();
+ /* give up on a broker that never works while another one does */
+ if(anyBroker)netClients.forEach(cl=>{
+  if(cl.dead)return;
+  if(!cl.ever&&now-netStartedAt>35000){cl.dead=true;try{cl.c.end(true);}catch(e){}}
+  else if(cl.fails>12&&netClients.some(o=>o!==cl&&o.connected)){
+   cl.dead=true;try{cl.c.end(true);}catch(e){}}});
+ if(mode==="host"&&hostClaimed){
+  ORDER.forEach(c=>{if(guestByChar[c]&&
+   now-(lastSeenGuest[c]||0)>(playing?12000:30000))guestGone(c);});
+ }else if(mode==="guest"&&guestJoined&&!ended&&now-lastHostAt>30000)hostGone();
+}
+function guestGone(c){
+ if(playing&&isBot(c)&&!lobby[c].in)return; /* already converted */
+ if(!playing){delete guestByChar[c];delete lastSeenGuest[c];}
+ /* mid-game: keep the mapping so a reconnecting guest becomes human again */
+ lobby[c]={in:false,ready:false};
+ if(playing&&players[c]&&!isBot(c)){botChars.push(c);players[c].bot=true;
+  players[c].botTarget=null;players[c].idle=0;buildHud();
+  notice("🤖 "+CHARS[c].name+" beriye gese — ekhon Bot hishebe khelbe!");}
+ broadcast({t:"lobby",lobby:lobby});renderLobby();
+}
+function restoreGuest(c){
+ if(playing&&players[c]&&isBot(c)){
+  botChars=botChars.filter(x=>x!==c);players[c].bot=false;players[c].botTarget=null;
+  lobby[c]={in:true,ready:true};
+  buildHud();notice("🌸 "+CHARS[c].name+" abar fire asche!");
+  broadcast({t:"lobby",lobby:lobby});renderLobby();}}
+function hostGone(){
+ cleanupNet();mode=null;playing=false;ended=false;show("home");
+ homeMsg("Host beriye gesilo bole room bondho hoye gese 🥲");}
 /* ---------- HOST ---------- */
-$("createBtn").onclick=()=>{
- if(typeof Peer==="undefined"){homeMsg("Internet lagbe room khulte 😢 Solo practice khelo ekhon.");return;}
- homeMsg("Room khultesi…");cleanupPeer();resetLobby();mode="host";
+let probeAttempts=0;
+$("createBtn").onclick=()=>{probeAttempts=0;createRoom();};
+function createRoom(){
+ if(typeof mqtt==="undefined"){homeMsg("Internet lagbe room khulte 😢 Solo practice khelo ekhon.");return;}
+ homeMsg("Room khultesi…");resetLobby();mode="host";playing=false;ended=false;
  const code=String(Math.floor(1000+Math.random()*9000));
  roomCode="PAGAL-"+code;
- peer=new Peer("pagalgarden-"+code);
- peer.on("open",()=>{lobby[myChar]={in:true,ready:false};show("lobby");renderLobby();homeMsg("");});
- peer.on("error",e=>{if(e.type==="unavailable-id"){$("createBtn").click();}
-  else homeMsg("Room khula gelo na ("+e.type+") 😢 Abar try koro.");});
- peer.on("connection",conn=>{
-  conn.on("data",msg=>hostOnData(conn,msg));
-  conn.on("close",()=>{const c=conn._char;
-   if(c&&conns[c]===conn){delete conns[c];lobby[c]={in:false,ready:false};
-    if(playing&&players[c]&&!isBot(c)){botChars.push(c);players[c].bot=true;
-     players[c].botTarget=null;players[c].idle=0;buildHud();
-     notice("🤖 "+CHARS[c].name+" beriye gese — ekhon Bot hishebe khelbe!");}
-    broadcast({t:"lobby",lobby:lobby});renderLobby();}});
- });
-};
-function hostOnData(conn,msg){
- if(!msg||!msg.t)return;
+ connectNet(code);
+ const gen=netGen;
+ netTimer(()=>{if(gen!==netGen||mode!=="host"||hostClaimed||anyBroker)return;
+  cleanupNet();mode=null;show("home");
+  homeMsg("Room khula gelo na 😢 Internet check kore abar try koro.");},14000);
+ netTimer(()=>{if(gen===netGen&&mode==="host"&&hostClaimed&&!playing)
+  broadcast({t:"hostPing",lobby:lobby});},3000,true);
+}
+function maybeYield(){ /* another host already has this code: pick a fresh one */
+ if(mode!=="host"||playing||Object.keys(guestByChar).length)return;
+ if(probeAttempts>=6){cleanupNet();mode=null;show("home");
+  homeMsg("Room khula gelo na 😢 Abar try koro.");return;}
+ probeAttempts++;createRoom();
+}
+function hostOnData(from,msg){
+ if(msg.t==="probe"){
+  if(hostClaimed)netPublish(netBase+"/guest",{t:"probeReply"},from,1);
+  else if(from<myClientId)maybeYield();
+  return;}
+ if(msg.t==="probeReply"){maybeYield();return;}
+ if(!hostClaimed)return;
  if(msg.t==="join"){
   const c=msg.char;
-  if(playing){conn.send({t:"reject",msg:"Game shuru hoye gese 🥲 Porer round er jonno opekkha koro!"});return;}
-  if(!CHARS[c]||lobby[c].in){conn.send({t:"reject",msg:CHARS[c]?CHARS[c].name+" already neoa hoye gese! Onno character nao 🙂":"Character thik nai"});return;}
-  conn._char=c;conns[c]=conn;lobby[c]={in:true,ready:false};
-  conn.send({t:"welcome",lobby:lobby,code:roomCode});
+  if(!CHARS[c]){broadcast({t:"reject",msg:"Character thik nai"},from);return;}
+  if(guestByChar[c]===from){lastSeenGuest[c]=Date.now();
+   broadcast({t:"welcome",lobby:lobby,code:roomCode},from);return;}
+  if(playing){
+   if(lobby[c].in&&isBot(c)&&lastStartPub&&
+    (!guestByChar[c]||Date.now()-(lastSeenGuest[c]||0)>6000)){
+    /* was playing, dropped, became bot: let them back into their character */
+    guestByChar[c]=from;lastSeenGuest[c]=Date.now();restoreGuest(c);
+    broadcast({t:"welcome",lobby:lobby,code:roomCode},from);
+    broadcast(Object.assign({t:"start"},lastStartPub),from);
+   }else broadcast({t:"reject",
+    msg:"Game shuru hoye gese 🥲 Porer round er jonno opekkha koro!"},from);
+   return;}
+  if(lobby[c].in){
+   if(guestByChar[c]&&Date.now()-(lastSeenGuest[c]||0)>6000)guestGone(c);
+   else{broadcast({t:"reject",
+    msg:CHARS[c].name+" already neoa hoye gese! Onno character nao 🙂"},from);return;}}
+  guestByChar[c]=from;lastSeenGuest[c]=Date.now();
+  lobby[c]={in:true,ready:false};
+  broadcast({t:"welcome",lobby:lobby,code:roomCode},from);
   broadcast({t:"lobby",lobby:lobby});renderLobby();
- }else if(msg.t==="ready"&&conn._char){
-  lobby[conn._char].ready=!!msg.ready;broadcast({t:"lobby",lobby:lobby});renderLobby();
- }else if(msg.t==="state"&&conn._char&&players[conn._char]){
-  const p=players[conn._char],s=msg.s;
-  if(elapsed>=p.trappedUntil){p.tx=clamp(s.x,BOUNDS.minX,BOUNDS.maxX);p.ty=clamp(s.y,BOUNDS.minY,BOUNDS.maxY);}
+  return;}
+ const char=ORDER.find(c=>guestByChar[c]===from);
+ if(!char){
+  /* guest was dropped from the lobby for silence, then came back */
+  if(msg.t==="ping"&&CHARS[msg.char]&&msg.char!==myChar&&!playing&&!lobby[msg.char].in){
+   guestByChar[msg.char]=from;lastSeenGuest[msg.char]=Date.now();
+   lobby[msg.char]={in:true,ready:!!msg.ready};
+   broadcast({t:"welcome",lobby:lobby,code:roomCode},from);
+   broadcast({t:"lobby",lobby:lobby});renderLobby();}
+  return;}
+ lastSeenGuest[char]=Date.now();
+ if(msg.t==="bye"){guestGone(char);
+  delete guestByChar[char];delete lastSeenGuest[char];return;}
+ restoreGuest(char);
+ if(msg.t==="ping"){
+  if(!playing&&lobby[char].ready!==!!msg.ready){
+   lobby[char].ready=!!msg.ready;broadcast({t:"lobby",lobby:lobby});renderLobby();}
+  if(playing&&msg.phase==="lobby"&&lastStartPub)
+   broadcast(Object.assign({t:"start"},lastStartPub),from);
+  else if(ended&&msg.phase!=="end"&&lastEndMsg)broadcast(lastEndMsg,from);
+ }else if(msg.t==="ready"){
+  lobby[char].ready=!!msg.ready;broadcast({t:"lobby",lobby:lobby});renderLobby();
+ }else if(msg.t==="state"&&players[char]){
+  const p=players[char],s=msg.s||{};
+  if(elapsed>=p.trappedUntil){p.tx=clamp(num(s.x),BOUNDS.minX,BOUNDS.maxX);
+   p.ty=clamp(num(s.y),BOUNDS.minY,BOUNDS.maxY);}
   p.dir=s.dir<0?-1:1;p.moving=!!s.moving;p.idle=clamp(num(s.idle),0,600);
   p.searching=s.searching?Math.max(p.searching,0.2):0;
-  if(s.emote&&String(s.emote).slice(0,4)!==p.emote)applyEmote(conn._char,String(s.emote).slice(0,4));
- }else if(msg.t==="search"&&conn._char){
-  resolveSearch(conn._char,msg.boxId);
- }else if(msg.t==="emote"&&conn._char){
-  applyEmote(conn._char,msg.e);broadcast({t:"emote",char:conn._char,e:msg.e});
- }else if(msg.t==="bubble"&&conn._char){
+  if(s.emote&&String(s.emote).slice(0,4)!==p.emote)applyEmote(char,String(s.emote).slice(0,4));
+ }else if(msg.t==="search"){
+  resolveSearch(char,msg.boxId);
+ }else if(msg.t==="emote"){
+  applyEmote(char,msg.e);broadcast({t:"emote",char:char,e:msg.e});
+ }else if(msg.t==="bubble"){
   const text=String(msg.text||"").slice(0,60);
-  setBubble(conn._char,text);broadcast({t:"bubble",char:conn._char,text:text});
+  setBubble(char,text);broadcast({t:"bubble",char:char,text:text});
  }
 }
 /* ---------- GUEST ---------- */
 $("joinBtn").onclick=()=>{
- if(typeof Peer==="undefined"){homeMsg("Internet lagbe join korte 😢");return;}
+ if(typeof mqtt==="undefined"){homeMsg("Internet lagbe join korte 😢");return;}
  let code=$("joinCode").value.trim().toUpperCase().replace(/^PAGAL-?/,"");
  if(!/^\d{4}$/.test(code)){homeMsg("Thik code dao, jemon PAGAL-7392 🙂");return;}
- homeMsg("Room e dhuktisi…");cleanupPeer();resetLobby();mode="guest";roomCode="PAGAL-"+code;
- peer=new Peer();
- peer.on("open",()=>{
-  hostConn=peer.connect("pagalgarden-"+code,{reliable:true});
-  hostConn.on("open",()=>sendHost({t:"join",char:myChar}));
-  hostConn.on("data",guestOnData);
-  hostConn.on("close",()=>{if(playing||$("lobby").classList.contains("on")){
-   playing=false;show("home");
-   homeMsg("Host beriye gesilo bole room bondho hoye gese 🥲");}});
-  hostConn.on("error",()=>homeMsg("Room e dhuka gelo na 😢 Code ta check koro."));
- });
- peer.on("error",e=>homeMsg(e.type==="peer-unavailable"?"Ei code e kono room nai 🥲 Host room khulse to?":"Connection problem ("+e.type+") 😢"));
+ homeMsg("Room e dhuktisi…");resetLobby();mode="guest";playing=false;ended=false;
+ roomCode="PAGAL-"+code;
+ connectNet(code);
+ const gen=netGen;
+ sendHost({t:"join",char:myChar});
+ netTimer(()=>{if(gen===netGen&&mode==="guest"&&!guestJoined)
+  sendHost({t:"join",char:myChar});},2000,true);
+ netTimer(()=>{if(gen!==netGen||mode!=="guest"||guestJoined)return;
+  const hadBroker=anyBroker;cleanupNet();mode=null;show("home");
+  homeMsg(hadBroker?"Ei code e kono room nai 🥲 Host room khulse to?":
+   "Connection problem 😢 Internet check kore abar try koro.");},12000);
+ netTimer(()=>{if(gen===netGen&&mode==="guest"&&guestJoined)sendGuestPing();},3000,true);
 };
-function guestOnData(msg){
- if(!msg||!msg.t)return;
- if(msg.t==="welcome"){lobby=msg.lobby;roomCode=msg.code;show("lobby");renderLobby();homeMsg("");}
- else if(msg.t==="reject"){homeMsg(msg.msg);cleanupPeer();mode=null;}
+function sendGuestPing(){sendHost({t:"ping",char:myChar,ready:!!lobby[myChar].ready,
+ phase:playing?"game":ended?"end":"lobby"});}
+function guestOnData(from,msg){
+ if(msg.t==="welcome"){hostClientId=from;guestJoined=true;lastHostAt=Date.now();
+  lobby=msg.lobby;roomCode=msg.code;homeMsg("");
+  if(!playing&&!ended)show("lobby");renderLobby();return;}
+ if(msg.t==="reject"){
+  if(!guestJoined){homeMsg(String(msg.msg||"Join kora gelo na 🥲"));
+   cleanupNet();mode=null;}return;}
+ if(!guestJoined||from!==hostClientId)return;
+ lastHostAt=Date.now();
+ if(msg.t==="hostBye"){hostGone();return;}
+ if(msg.t==="hostPing"){
+  if(!playing&&JSON.stringify(msg.lobby)!==JSON.stringify(lobby)){
+   lobby=msg.lobby;renderLobby();}}
  else if(msg.t==="lobby"){lobby=msg.lobby;renderLobby();}
- else if(msg.t==="start"){startGame(msg,null);}
+ else if(msg.t==="start"){if(playing&&msg.seed===curSeed)return;startGame(msg,null);}
  else if(msg.t==="snap"){applySnap(msg);}
  else if(msg.t==="searchResult"){applySearchResult(msg);}
  else if(msg.t==="pickup"){applyPickup(msg);}
@@ -405,20 +582,24 @@ $("readyBtn").onclick=()=>{
  else sendHost({t:"ready",ready:lobby[myChar].ready});
 };
 $("startBtn").onclick=()=>{if(mode==="host")hostStart();};
-$("leaveBtn").onclick=()=>{cleanupPeer();mode=null;playing=false;show("home");};
+$("leaveBtn").onclick=()=>{
+ if(mode==="guest")sendHost({t:"bye"});
+ else if(mode==="host")broadcast({t:"hostBye"});
+ cleanupNet(true);mode=null;playing=false;ended=false;show("home");};
 $("copyCode").onclick=()=>{
  const done=()=>{$("lobbyMsg").textContent="Code copy hoye gese ✅ Ekhon group e pathao!";};
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(roomCode).then(done).catch(()=>{$("lobbyMsg").textContent="Code: "+roomCode;});
  else $("lobbyMsg").textContent="Code: "+roomCode;
 };
-$("soloBtn").onclick=()=>{cleanupPeer();mode="solo";hostStart();};
+$("soloBtn").onclick=()=>{cleanupNet();mode="solo";hostStart();};
 function hostStart(){
  const seed=Math.floor(Math.random()*1e9);
  const world=genWorld(seed);
  const bots=mode==="solo"?ORDER.filter(c=>c!==myChar):ORDER.filter(c=>!lobby[c].in);
  const pub={seed:seed,bots:bots,boxes:world.boxes.map(b=>({id:b.id,x:b.x,y:b.y,color:b.color})),
   pickups:world.pickups};
- if(mode==="host")broadcast(Object.assign({t:"start"},pub));
+ if(mode==="host"){lastStartPub=pub;lastEndMsg=null;
+  broadcast(Object.assign({t:"start"},pub));}
  startGame(pub,world);
 }
 /* ---------- WORLD GEN (host / solo only: contents + holes stay secret) ---------- */
@@ -487,6 +668,7 @@ function newPlayer(c){
   bot:(isBot(c)&&c!==myChar),botTarget:null,botWait:0,botEmoteAt:3+Math.random()*7,walkPh:Math.random()*6};
 }
 function startGame(data,secret){
+ curSeed=data.seed;
  genDecor(data.seed);
  boxes=(Array.isArray(data.boxes)?data.boxes:[]).slice(0,80).map((b,i)=>({id:i,
   x:clamp(num(b.x),0,WORLD.w),y:clamp(num(b.y),0,WORLD.h),
@@ -707,7 +889,9 @@ function applySnap(msg){
    p.dir=s.dir<0?-1:1;p.moving=!!s.moving;p.idle=clamp(num(s.idle),0,600);
    p.searching=s.searching?Math.max(p.searching,0.2):0;
    if(s.bubble&&String(s.bubble).slice(0,60)!==p.bubbleText)setBubble(c,String(s.bubble).slice(0,60),2.2);
-   if(s.emote&&String(s.emote).slice(0,4)!==p.emote)applyEmote(c,String(s.emote).slice(0,4));}});
+   if(s.emote&&String(s.emote).slice(0,4)!==p.emote)applyEmote(c,String(s.emote).slice(0,4));}
+  else if(Math.hypot(num(s.x)-p.x,num(s.y)-p.y)>420){
+   p.x=p.tx=clamp(num(s.x),0,WORLD.w);p.y=p.ty=clamp(num(s.y),0,WORLD.h);}});
  msg.opened.forEach(id=>{if(boxes[id]&&!boxes[id].opened){boxes[id].opened=true;
   if(!boxes[id].found)boxes[id].found="empty";}});
  msg.pickups.forEach(sp=>{let pk=pickups[sp.id];
@@ -727,9 +911,10 @@ function hostSnapshot(){
    trappedRemain:Math.max(0,Math.round((p.trappedUntil-elapsed)*10)/10),
    bubble:elapsed<p.bubbleUntil?p.bubbleText:"",
    emote:elapsed<p.emoteUntil?p.emote:""};});
+ const full=(snapCount++%12===0);
  const snap={t:"snap",elapsed:elapsed,bots:botChars,players:ps,
-  opened:boxes.filter(b=>b.opened).map(b=>b.id),
-  pickups:pickups.map(p=>({id:p.id,kind:p.kind,x:p.x,y:p.y,active:p.active})),
+  opened:full?boxes.filter(b=>b.opened).map(b=>b.id):[],
+  pickups:full?pickups.map(p=>({id:p.id,kind:p.kind,x:p.x,y:p.y,active:p.active})):[],
   holes:holes.filter(h=>elapsed<h.visibleUntil)
    .map(h=>({id:h.id,x:h.x,y:h.y,remain:Math.round((h.visibleUntil-elapsed)*10)/10}))};
  broadcast(snap);
@@ -742,7 +927,8 @@ function checkWin(){
    return Math.hypot(pos.x-CENTER.x,pos.y-CENTER.y)<CENTER.r;})){
   ended=true;const loser=ORDER.find(c=>!holders.includes(c));
   const pts={};ORDER.forEach(c=>pts[c]=players[c].points);
-  if(mode==="host")broadcast({t:"end",winners:holders,loser:loser,time:elapsed,points:pts});
+  if(mode==="host"){lastEndMsg={t:"end",winners:holders,loser:loser,time:elapsed,points:pts};
+   broadcast(lastEndMsg);}
   showEnd(holders,loser,elapsed,pts);
  }
 }
@@ -1330,7 +1516,10 @@ function showEnd(winners,loser,time,points){
  show("end");
 }
 $("againBtn").onclick=()=>{if(mode!=="guest")hostStart();};
-$("homeBtn").onclick=()=>{cleanupPeer();mode=null;playing=false;show("home");};
+$("homeBtn").onclick=()=>{
+ if(mode==="guest")sendHost({t:"bye"});
+ else if(mode==="host")broadcast({t:"hostBye"});
+ cleanupNet(true);mode=null;playing=false;ended=false;show("home");};
 resize();
 </script>
 </body>
