@@ -84,7 +84,6 @@ body.game-on .wrap{max-width:none;padding:0}
  background:#f43f6e;border:2px solid #1b1035;display:none}
 #chatBtn.unread .badge{display:block}
 #boardWrap{position:relative;width:100vw;margin:0;border-radius:0;flex:1;min-height:0;
- --board-rot:0deg;transform:rotate(var(--board-rot));transition:transform .7s ease;
  background:#fff8ec;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 0 3px rgba(120,72,20,.35);overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
 .cell{border:.5px solid rgba(90,60,30,.35);background:#fffdf6;position:relative;
@@ -94,7 +93,7 @@ body.game-on .wrap{max-width:none;padding:0}
 .cell.start-angry{background:var(--angry);color:#fff}.cell.start-cherry{background:var(--cherry);color:#fff}
 .cell.start-berry{background:var(--berry);color:#fff}.cell.start-trio{background:var(--gold);color:#fff}
 .yard{position:absolute;width:40%;height:40%;padding:2.2%;z-index:2}
-.yard .inner{position:relative;width:100%;height:100%;transform:rotate(calc(-1 * var(--board-rot)));transition:transform .7s ease;border-radius:14px;background:rgba(255,255,255,.92);
+.yard .inner{position:relative;width:100%;height:100%;border-radius:14px;background:rgba(255,255,255,.92);
  border:3px solid;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:box-shadow .25s}
 .yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow)}
 .yard img.face{height:34%;max-width:72%;object-fit:contain;margin-top:2%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
@@ -112,15 +111,15 @@ body.game-on .wrap{max-width:none;padding:0}
 #centerHome .t-berry{background:#c4b5fd;clip-path:polygon(0 0,100% 0,50% 50%)}
 #centerHome .t-trio{background:#fcd34d;clip-path:polygon(100% 0,100% 100%,50% 50%)}
 #centerHome .t-angry{background:#86efac;clip-path:polygon(0 100%,100% 100%,50% 50%)}
-#centerHome .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(calc(-1 * var(--board-rot)));transition:transform .7s ease;width:44%;height:44%;
+#centerHome .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44%;height:44%;
  border-radius:50%;background:#fff8ec;border:2.5px solid var(--gold);display:flex;align-items:center;justify-content:center;
  font-size:clamp(13px,4vw,20px);box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .token{position:absolute;z-index:5;width:5.6%;aspect-ratio:1;border-radius:50%;
- border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;cursor:default;transform:translate(-50%,-58%) rotate(calc(-1 * var(--board-rot)));
+ border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;cursor:default;transform:translate(-50%,-58%);
  font-size:clamp(10px,3.2vw,16px);box-shadow:0 3px 7px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,0,0,.3);
- transition:left .24s ease,top .24s ease,transform .7s ease;user-select:none}
+ transition:left .24s ease,top .24s ease;user-select:none}
 .token.movable{cursor:pointer;animation:pulse .65s ease-in-out infinite alternate;z-index:8}
-@keyframes pulse{from{transform:translate(-50%,-58%) rotate(calc(-1 * var(--board-rot))) scale(1)}to{transform:translate(-50%,-72%) rotate(calc(-1 * var(--board-rot))) scale(1.22)}}
+@keyframes pulse{from{transform:translate(-50%,-58%) scale(1)}to{transform:translate(-50%,-72%) scale(1.22)}}
 .controlRow{width:100vw;margin:0;flex:none;height:88px;
  display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:6px 14px 10px}
 #rollBtn{width:74px;height:74px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:36px;
@@ -190,10 +189,10 @@ body.game-on .wrap{max-width:none;padding:0}
 .quickemo button{flex:1;padding:7px 0;font-size:22px;border-radius:12px;cursor:pointer;
  border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
 .floatemo{position:absolute;z-index:20;font-size:clamp(30px,9vw,46px);pointer-events:none;
- transform:translate(-50%,-50%) rotate(calc(-1 * var(--board-rot,0deg)));animation:floatUp 2.2s ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
-@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) rotate(calc(-1 * var(--board-rot,0deg))) scale(.6)}
- 18%{opacity:1;transform:translate(-50%,-60%) rotate(calc(-1 * var(--board-rot,0deg))) scale(1.15)}
- 100%{opacity:0;transform:translate(-50%,-190%) rotate(calc(-1 * var(--board-rot,0deg))) scale(1)}}
+ transform:translate(-50%,-50%);animation:floatUp 2.2s ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}
+ 18%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}
+ 100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
 </style>
 </head>
 <body>
@@ -397,6 +396,7 @@ function cellKind(r,c){
  if(HOME_COL.trio.some(p=>p[0]===r&&p[1]===c))return "home-trio";
  return "";
 }
+const cellEls=[];
 (function buildBoard(){
  const cells=$("cells");
  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
@@ -410,12 +410,12 @@ function cellKind(r,c){
    if(idx>=0&&SAFE.has(idx))d.textContent="★";
    if((r===6&&c===2)||(r===2&&c===8)||(r===8&&c===12)||(r===12&&c===6))d.textContent="➤";
   }
-  cells.appendChild(d);
+  cells.appendChild(d);cellEls.push({el:d,r:r,c:c});
  }
  const yards=$("yards");
  ORDER.forEach(ch=>{
   const y=document.createElement("div");y.className="yard";y.id="yard-"+ch;
-  Object.assign(y.style,CHARS[ch].yard);y.style.setProperty("--glow",CHARS[ch].color);
+  y.style.setProperty("--glow",CHARS[ch].color);
   y.innerHTML='<div class="inner" style="border-color:'+CHARS[ch].color+';background:'+CHARS[ch].color+'22">'+
    '<img class="face" src="'+CHARS[ch].img+'" alt="'+CHARS[ch].name+'">'+
    '<div class="ynm" style="color:'+CHARS[ch].dark+'">'+CHARS[ch].emoji+" "+CHARS[ch].name+"</div>"+
@@ -441,14 +441,18 @@ function cellKind(r,c){
 })();
 
 function tokenXY(ch,i,p){
- if(p<0){const b=CHARS[ch].base[i];return[b[0]/15*100,b[1]/15*100];}
- if(p>=56){
+ let gx,gy;
+ if(p<0){gx=CHARS[ch].base[i][0];gy=CHARS[ch].base[i][1];}
+ else if(p>=56){
   const off={cherry:[-1.15,0],berry:[0,-1.15],angry:[0,1.15]}[ch];
   const j=[[-0.42,-0.42],[0.42,-0.42],[-0.42,0.42],[0.42,0.42]][i];
-  return[(7.5+off[0]+j[0])/15*100,(7.5+off[1]+j[1])/15*100];
+  gx=7.5+off[0]+j[0];gy=7.5+off[1]+j[1];
+ }else{
+  const rc=p<=50?PATH[(CHARS[ch].start+p)%52]:HOME_COL[ch][p-51];
+  gx=rc[1]+0.5;gy=rc[0]+0.5;
  }
- const rc=p<=50?PATH[(CHARS[ch].start+p)%52]:HOME_COL[ch][p-51];
- return[(rc[1]+0.5)/15*100,(rc[0]+0.5)/15*100];
+ const[x,y]=rotPoint(gx,gy);
+ return[x/15*100,y/15*100];
 }
 function drawDice(v){
  const pos={1:[[50,50]],2:[[28,28],[72,72]],3:[[25,25],[50,50],[75,75]],
@@ -458,9 +462,31 @@ function drawDice(v){
   '" style="left:'+p[0]+'%;top:'+p[1]+'%"></span>').join("");
 }
 const BOARD_ROT={angry:-90,cherry:180,berry:90}; /* own house bottom-right */
+function rotPoint(x,y){
+ const t=BOARD_ROT[myChar]||0;
+ if(t===-90)return[y,15-x];
+ if(t===90)return[15-y,x];
+ if(t===180)return[15-x,15-y];
+ return[x,y];
+}
 function applyOrientation(){
- /* every player sees their own house on their own (bottom) side */
- $("boardWrap").style.setProperty("--board-rot",(BOARD_ROT[myChar]||0)+"deg");
+ cellEls.forEach(o=>{
+  const[x,y]=rotPoint(o.c+0.5,o.r+0.5);
+  o.el.style.gridColumn=Math.round(x-0.5)+1;
+  o.el.style.gridRow=Math.round(y-0.5)+1;
+ });
+ const centres={cherry:[3,3],berry:[12,3],angry:[3,12],trio:[12,12]};
+ Object.keys(centres).forEach(k=>{
+  const[cx,cy]=rotPoint(centres[k][0],centres[k][1]);
+  const el=$("yard-"+k);if(!el)return;
+  el.style.left=((cx-3)/15*100)+"%";el.style.top=((cy-3)/15*100)+"%";
+  el.style.right="auto";el.style.bottom="auto";
+ });
+ const sideCols=["#c4b5fd","#fcd34d","#86efac","#fda4af"]; /* top,right,bottom,left */
+ const steps=((BOARD_ROT[myChar]||0)/90+4)%4;
+ const tris=[$("centerHome").querySelector(".t-berry"),$("centerHome").querySelector(".t-trio"),
+             $("centerHome").querySelector(".t-angry"),$("centerHome").querySelector(".t-cherry")];
+ tris.forEach((el,i)=>{if(el)el.style.background=sideCols[(i-steps+4)%4];});
 }
 function render(){
  if(!G)return;
@@ -648,7 +674,9 @@ function showEmoji(ch,text,fromNet){
 }
 function floatEmoji(ch,text){
  if(!$("game").classList.contains("on"))return;
- const centre={cherry:[20,20],berry:[80,20],angry:[20,80]}[ch]||[50,50];
+ const c0={cherry:[3,3],berry:[12,3],angry:[3,12]}[ch]||[7.5,7.5];
+ const[cx,cy]=rotPoint(c0[0],c0[1]);
+ const centre=[cx/15*100,cy/15*100];
  const el=document.createElement("div");el.className="floatemo";el.textContent=text;
  el.style.left=centre[0]+"%";el.style.top=centre[1]+"%";
  $("boardWrap").appendChild(el);setTimeout(()=>el.remove(),2300);
@@ -903,7 +931,7 @@ function refreshHome(){
  charCards($("myCharPick"),myChar,ch=>{
   myChar=ch;
   if(guestPick===ch)guestPick=ORDER.find(c=>c!==ch);
-  refreshHome();
+  refreshHome();applyOrientation();
  });
  $("guestPickWrap").style.display=playerCount===2?"block":"none";
  if(playerCount===2)charCards($("guestCharPick"),guestPick,ch=>{guestPick=ch;refreshHome();},myChar);
