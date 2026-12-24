@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Pagal Ludo 🎲 Angry • Cherry • Berry</title>
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="description" content="Angry, Cherry আর Berry-র অনলাইন লুডু — একা, দুইজন বা তিনজন খেলো, আলাদা কোডে জয়েন করো।">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js';document.head.appendChild(s);"></script>
 <style>
@@ -250,7 +251,6 @@ body.game-on .wrap{max-width:none;padding:0}
 <!-- GAME -->
 <section id="game" class="screen">
  <div class="gameTop">
-  <button class="iconbtn" id="chatBtn" title="চ্যাট">💬<span class="badge"></span></button>
   <div class="quickTop" id="quickEmoTop"></div>
   <button class="iconbtn" id="soundBtn" title="সাউন্ড">🔊</button>
   <button class="iconbtn" id="leaveBtn" title="বেরিয়ে যাও">🏠</button>
@@ -271,15 +271,6 @@ body.game-on .wrap{max-width:none;padding:0}
  </div>
 </section>
 
-<!-- CHAT (lobby + game) -->
-<div class="card" id="chatCard">
- <div id="chatLog"><div class="chatEmpty">🙂🥲🌚</div></div>
- <div class="chatrow">
-  <button class="emojibtn" id="emojiBtn" title="ইমোজি">😊</button>
-  <input id="chatInput" placeholder="মেসেজ লেখো…" maxlength="120" autocomplete="off">
-  <button class="sendbtn" id="chatSend" title="পাঠাও">➤</button>
- </div>
- <div id="emojiPick"></div>
 </div>
 </div>
 
@@ -324,7 +315,6 @@ let G=null;               /* authoritative game state (host/solo) ; mirror on gu
 let busy=false;           /* host animating */
 let soundOn=true, audioCtx=null;
 let lastEventSeq=0, diceAnimTimer=null;
-let chatMsgs=[];
 
 function freshState(humanChars){
  const players={};
@@ -339,9 +329,6 @@ function isHostLike(){return mode==="host"||mode==="solo";}
 function show(id){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
  $(id).classList.add("on");
- $("chatCard").classList.toggle("on",id==="lobby"||id==="game");
- $("chatCard").classList.toggle("gameMode",id==="game");
- if(id!=="game")$("chatCard").classList.remove("open");
  document.body.classList.toggle("game-on",id==="game");
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -644,79 +631,33 @@ function showWin(ch){
 }
 
 /* ================= chat + emoji ================= */
-const QUICK=["🙂","🥲","🌚","🤣","😭","🥰","😤"];
-const EMOJIS=["🙂","🥲","🌚","🤣","😭","😡","🥰","😍","😘","🙏","👍","👏","🔥","💔","❤️","🍒",
- "🫐","🐸","👑","🎲","⭐","🏠","🎉","😴","🤔","😎","🥳","😱","🫂","💋","🌸","⚔️"];
+const QUICK=["🙂","🥲","🌚","🤣","😭","🥰","😤","😍","😘","🙏","👍","👏","🔥","💔","❤️","🍒","🫐","🐸","👑","🎲","⭐","🎉","😎","🥳","😱","🫂","🌸","⚔️"];
 QUICK.forEach(e=>{
  const b=document.createElement("button");b.textContent=e;b.title="পাঠাও";
- b.onclick=()=>sendChat(e,true);$("quickEmoTop").appendChild(b);
+ b.onclick=()=>sendEmoji(e);$("quickEmoTop").appendChild(b);
 });
-EMOJIS.forEach(e=>{
- const b=document.createElement("button");b.textContent=e;
- b.onclick=()=>{const inp=$("chatInput");inp.value=(inp.value+e).slice(0,120);inp.focus();SFX.click();};
- $("emojiPick").appendChild(b);
-});
-$("emojiBtn").onclick=()=>{$("emojiPick").classList.toggle("on");SFX.click();};
-$("chatBtn").onclick=()=>{
- const card=$("chatCard");card.classList.toggle("open");
- $("chatBtn").classList.remove("unread");SFX.click();
- if(card.classList.contains("open"))$("chatLog").scrollTop=$("chatLog").scrollHeight;
-};
 function isEmojiOnly(t){
- const s=t.replace(/\s/g,"");
- return s.length>0&&s.length<=8&&!/[\p{L}\p{N}]/u.test(s);
+ const x=t.replace(/\s/g,"");
+ return x.length>0&&x.length<=8&&!/[\p{L}\p{N}]/u.test(x);
 }
-function addChat(ch,text,fromNet){
- chatMsgs.push({ch:ch,text:text});if(chatMsgs.length>80)chatMsgs.shift();
- renderChat();
- if(isEmojiOnly(text))floatEmoji(ch,text.trim());
- if(ch!==myChar){SFX.chat();
-  if($("game").classList.contains("on")&&!$("chatCard").classList.contains("open"))
-   $("chatBtn").classList.add("unread");}
+function showEmoji(ch,text,fromNet){
+ if(!isEmojiOnly(text))return;
+ floatEmoji(ch,text.trim());
+ if(ch!==myChar)SFX.chat();
  if(isHostLike()&&!fromNet)netBroadcast({t:"chat",ch:ch,text:text});
-}
-function renderChat(){
- const log=$("chatLog");log.innerHTML="";
- if(!chatMsgs.length){
-  log.innerHTML='<div class="chatEmpty">🙂🥲🌚</div>';return;
- }
- chatMsgs.forEach(m=>{
-  const d=document.createElement("div");
-  d.className="cmsg"+(m.ch===myChar?" me":"");
-  const img=document.createElement("img");img.src=CHARS[m.ch].img;img.alt=CHARS[m.ch].name;
-  const bub=document.createElement("div");
-  bub.className="bub"+(isEmojiOnly(m.text)?" big":"");
-  if(m.ch!==myChar){
-   const who=document.createElement("div");who.className="who";
-   who.style.color=CHARS[m.ch].color;who.textContent=CHARS[m.ch].emoji+" "+CHARS[m.ch].name;
-   bub.appendChild(who);
-  }
-  bub.appendChild(document.createTextNode(m.text));
-  d.appendChild(img);d.appendChild(bub);log.appendChild(d);
- });
- log.scrollTop=log.scrollHeight;
 }
 function floatEmoji(ch,text){
  if(!$("game").classList.contains("on"))return;
- const yard=$("yard-"+ch);if(!yard)return;
- const s=document.createElement("div");s.className="floatemo";s.textContent=text;
  const centre={cherry:[20,20],berry:[80,20],angry:[20,80]}[ch]||[50,50];
- s.style.left=centre[0]+"%";s.style.top=centre[1]+"%";
- $("boardWrap").appendChild(s);setTimeout(()=>s.remove(),2300);
+ const el=document.createElement("div");el.className="floatemo";el.textContent=text;
+ el.style.left=centre[0]+"%";el.style.top=centre[1]+"%";
+ $("boardWrap").appendChild(el);setTimeout(()=>el.remove(),2300);
 }
-function sendChat(text,big){
- text=(text||"").trim().slice(0,120);if(!text)return;
+function sendEmoji(text){
  ac();
- if(mode==="guest"){netSendHost({t:"chat",text:text});addChat(myChar,text,true);}
- else{
-  addChat(myChar,text,false);
- }
+ if(mode==="guest"){netSendHost({t:"chat",text:text});showEmoji(myChar,text,true);}
+ else showEmoji(myChar,text,false);
 }
-$("chatSend").onclick=()=>{
- const v=$("chatInput").value;$("chatInput").value="";$("emojiPick").classList.remove("on");
- sendChat(v,false);
-};
-$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("chatSend").click();});
 
 /* ================= network (MQTT relay, like Pagal Garden) ================= */
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt",
@@ -806,11 +747,10 @@ function hostOnData(from,m){
   const isNew=existing!==from;
   guestIdByChar[ch]=from;lastSeenGuest[ch]=Date.now();
   G.players[ch]={type:"human",connected:true};
-  netBroadcast({t:"welcome",ch:ch,forId:from,state:G,chat:chatMsgs.slice(-30)});
+  netBroadcast({t:"welcome",ch:ch,forId:from,state:G});
   if(isNew){
    emit("join",ch);
    G.msg="";
-   addChat(ch,"আমি এসে গেছি! 🙂🎲",false);
    sync();
   }
   renderLobby();return;
@@ -822,7 +762,7 @@ function hostOnData(from,m){
  if(m.t==="ping")return;
  if(m.t==="roll")doRoll(ch);
  else if(m.t==="move")doMove(ch,m.idx|0);
- else if(m.t==="chat")addChat(ch,String(m.text||"").slice(0,120),false);
+ else if(m.t==="chat")showEmoji(ch,String(m.text||"").slice(0,20),false);
  else if(m.t==="leave")guestGone(ch,true);
 }
 function guestOnData(from,m){
@@ -833,7 +773,6 @@ function guestOnData(from,m){
  if(m.t==="welcome"&&m.forId===myClientId){
   const first=!joinAccepted;
   joinAccepted=true;G=m.state;
-  if(first&&Array.isArray(m.chat)){chatMsgs=m.chat;renderChat();}
   if(G.event)lastEventSeq=Math.max(lastEventSeq,G.event.seq||0);
   if(G.phase==="playing"||G.phase==="ended"){show("game");if(G.phase==="ended"&&G.winner)showWin(G.winner);}
   else show("lobby");
@@ -851,7 +790,7 @@ function guestOnData(from,m){
  }
  if(m.t==="chat"){
   if(m.ch===myChar)return; /* already shown locally */
-  addChat(m.ch,String(m.text||"").slice(0,120),true);return;
+  showEmoji(m.ch,String(m.text||"").slice(0,20),true);return;
  }
  if(m.t==="ping")return;
 }
@@ -934,7 +873,7 @@ function renderLobby(){
 $("lobbyStartBtn").onclick=()=>{SFX.click();if(mode==="host")startGame();};
 function leaveToHome(){
  if(mode==="guest"&&joinAccepted)netSendHost({t:"leave"});
- cleanupNet();mode=null;G=null;busy=false;chatMsgs=[];renderChat();
+ cleanupNet();mode=null;G=null;busy=false;
  $("winOverlay").classList.remove("on");show("home");
 }
 $("lobbyLeaveBtn").onclick=()=>{SFX.click();leaveToHome();};
@@ -980,7 +919,7 @@ function makeCode(ch){
 }
 $("startBtn").onclick=()=>{
  ac();SFX.click();$("homeMsg").textContent="";
- chatMsgs=[];renderChat();lastEventSeq=0;
+ lastEventSeq=0;
  if(playerCount===1){
   mode="solo";guestChars=[];codes={};
   G=freshState([myChar]);show("game");startGame();return;
@@ -1014,7 +953,7 @@ $("joinBtn").onclick=()=>{
   $("homeMsg").textContent="😢 ইন্টারনেট লাগবে।";return;
  }
  mode="guest";myChar=p.ch;guestChars=[];codes={};
- chatMsgs=[];renderChat();lastEventSeq=0;joinAccepted=false;
+ lastEventSeq=0;joinAccepted=false;
  G=freshState([myChar]);G.players[myChar].connected=false;
  show("lobby");
  $("codeCards").innerHTML='<div style="text-align:center"><img src="'+CHARS[myChar].img+
@@ -1044,7 +983,7 @@ function onTokenTap(ch,i){
 }
 
 /* ================= init ================= */
-refreshHome();renderChat();
+refreshHome();
 (function(){
  const q=new URLSearchParams(location.search).get("code");
  if(q){$("joinCode").value=q.toUpperCase();
