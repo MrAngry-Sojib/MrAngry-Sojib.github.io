@@ -71,6 +71,7 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
 .iconbtn{width:42px;height:42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);
  background:rgba(255,255,255,.09);color:#fff;font-size:19px;cursor:pointer;flex:none}
 #boardWrap{position:relative;width:min(100%,520px);aspect-ratio:1;margin:0 auto;border-radius:18px;
+ --board-rot:0deg;transform:rotate(var(--board-rot));transition:transform .7s ease;
  background:#fff8ec;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 0 3px rgba(120,72,20,.35);overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
 .cell{border:.5px solid rgba(90,60,30,.35);background:#fffdf6;position:relative;
@@ -80,7 +81,7 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
 .cell.start-angry{background:var(--angry);color:#fff}.cell.start-cherry{background:var(--cherry);color:#fff}
 .cell.start-berry{background:var(--berry);color:#fff}.cell.start-trio{background:var(--gold);color:#fff}
 .yard{position:absolute;width:40%;height:40%;padding:2.2%;z-index:2}
-.yard .inner{position:relative;width:100%;height:100%;border-radius:14px;background:rgba(255,255,255,.92);
+.yard .inner{position:relative;width:100%;height:100%;transform:rotate(calc(-1 * var(--board-rot)));transition:transform .7s ease;border-radius:14px;background:rgba(255,255,255,.92);
  border:3px solid;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:box-shadow .25s}
 .yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow)}
 .yard img.face{height:40%;object-fit:contain;margin-top:2%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
@@ -98,15 +99,15 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
 #centerHome .t-berry{background:#c4b5fd;clip-path:polygon(0 0,100% 0,50% 50%)}
 #centerHome .t-trio{background:#fcd34d;clip-path:polygon(100% 0,100% 100%,50% 50%)}
 #centerHome .t-angry{background:#86efac;clip-path:polygon(0 100%,100% 100%,50% 50%)}
-#centerHome .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44%;height:44%;
+#centerHome .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(calc(-1 * var(--board-rot)));transition:transform .7s ease;width:44%;height:44%;
  border-radius:50%;background:#fff8ec;border:2.5px solid var(--gold);display:flex;align-items:center;justify-content:center;
  font-size:clamp(13px,4vw,20px);box-shadow:0 3px 8px rgba(0,0,0,.25)}
-.token{position:absolute;z-index:5;width:5.6%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-58%);
- border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;cursor:default;
+.token{position:absolute;z-index:5;width:5.6%;aspect-ratio:1;border-radius:50%;
+ border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;cursor:default;transform:translate(-50%,-58%) rotate(calc(-1 * var(--board-rot)));
  font-size:clamp(10px,3.2vw,16px);box-shadow:0 3px 7px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,0,0,.3);
- transition:left .24s ease,top .24s ease;user-select:none}
+ transition:left .24s ease,top .24s ease,transform .7s ease;user-select:none}
 .token.movable{cursor:pointer;animation:pulse .65s ease-in-out infinite alternate;z-index:8}
-@keyframes pulse{from{transform:translate(-50%,-58%) scale(1)}to{transform:translate(-50%,-72%) scale(1.22)}}
+@keyframes pulse{from{transform:translate(-50%,-58%) rotate(calc(-1 * var(--board-rot))) scale(1)}to{transform:translate(-50%,-72%) rotate(calc(-1 * var(--board-rot))) scale(1.22)}}
 .panel{margin-top:12px}
 .turnrow{display:flex;align-items:center;gap:11px}
 .turnrow img{width:56px;height:56px;object-fit:contain}
@@ -166,10 +167,10 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
 .quickemo button{flex:1;padding:7px 0;font-size:22px;border-radius:12px;cursor:pointer;
  border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
 .floatemo{position:absolute;z-index:20;font-size:clamp(30px,9vw,46px);pointer-events:none;
- transform:translate(-50%,-50%);animation:floatUp 2.2s ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
-@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}
- 18%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}
- 100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+ transform:translate(-50%,-50%) rotate(calc(-1 * var(--board-rot,0deg)));animation:floatUp 2.2s ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) rotate(calc(-1 * var(--board-rot,0deg))) scale(.6)}
+ 18%{opacity:1;transform:translate(-50%,-60%) rotate(calc(-1 * var(--board-rot,0deg))) scale(1.15)}
+ 100%{opacity:0;transform:translate(-50%,-190%) rotate(calc(-1 * var(--board-rot,0deg))) scale(1)}}
 </style>
 </head>
 <body>
@@ -223,7 +224,8 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
    ⭐ তারা-ঘর আর রঙিন শুরুর ঘর নিরাপদ — ওখানে কাটা যাবে না।<br>
    🏠 নিজের রঙের পথ দিয়ে মাঝখানের ঘরে পৌঁছাতে ঠিক সংখ্যাটাই লাগবে।<br>
    👑 যার ৪টা গুটিই আগে ঘরে পৌঁছাবে, সে-ই জিতবে!<br>
-   🌸 বোর্ডের ৪র্থ ঘরটা “Pagal Trio” ঘর — ওখানে তিনজন একসাথে থাকে 🙂
+   🌸 বোর্ডের ৪র্থ ঘরটা “Pagal Trio” ঘর — ওখানে তিনজন একসাথে থাকে 🙂<br>
+   🔄 যার ফোন, তার ঘর তার নিজের দিকেই (নিচে) দেখাবে — সবার সামনেই নিজের ঘর নিজের সাইডে!
   </details>
  </div>
  <div class="msg" id="homeMsg"></div>
@@ -480,8 +482,14 @@ function playerTag(ch){
  if(p.connected)return "অনলাইন ✅";
  return "অপেক্ষা ⏳";
 }
+const BOARD_ROT={angry:0,cherry:-90,berry:180};
+function applyOrientation(){
+ /* every player sees their own house on their own (bottom) side */
+ $("boardWrap").style.setProperty("--board-rot",(BOARD_ROT[myChar]||0)+"deg");
+}
 function render(){
  if(!G)return;
+ applyOrientation();
  /* tokens, with small offsets when sharing a square */
  const seen={};
  ORDER.forEach(ch=>G.tokens[ch].forEach((p,i)=>{
@@ -753,9 +761,8 @@ function floatEmoji(ch,text){
  if(!$("game").classList.contains("on"))return;
  const yard=$("yard-"+ch);if(!yard)return;
  const s=document.createElement("div");s.className="floatemo";s.textContent=text;
- const bw=$("boardWrap").getBoundingClientRect(),yr=yard.getBoundingClientRect();
- s.style.left=((yr.left-bw.left+yr.width/2)/bw.width*100)+"%";
- s.style.top=((yr.top-bw.top+yr.height/2)/bw.height*100)+"%";
+ const centre={cherry:[20,20],berry:[80,20],angry:[20,80]}[ch]||[50,50];
+ s.style.left=centre[0]+"%";s.style.top=centre[1]+"%";
  $("boardWrap").appendChild(s);setTimeout(()=>s.remove(),2300);
 }
 function sendChat(text,big){
