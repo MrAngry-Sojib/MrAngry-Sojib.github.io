@@ -72,16 +72,17 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
  background:rgba(255,255,255,.09);color:#fff;font-size:19px;cursor:pointer;flex:none}
 body.game-on .wrap{max-width:none;padding:0}
 #game.on{display:flex;flex-direction:column;height:100dvh}
-.gameTop{display:flex;align-items:center;gap:6px;padding:7px 8px;flex:none}
+.gameTop{display:flex;align-items:center;gap:5px;padding:5px 6px;flex:none}
+.gameTop .iconbtn{width:38px;height:38px;font-size:17px;border-radius:11px}
 .quickTop{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
 .quickTop::-webkit-scrollbar{display:none}
-.quickTop button{flex:none;width:42px;height:42px;font-size:23px;border-radius:12px;cursor:pointer;
+.quickTop button{flex:none;width:45px;height:45px;font-size:25px;border-radius:12px;cursor:pointer;
  border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08)}
 #chatBtn{position:relative}
 #chatBtn .badge{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;
  background:#f43f6e;border:2px solid #1b1035;display:none}
 #chatBtn.unread .badge{display:block}
-#boardWrap{position:relative;width:min(100vw,calc(100dvh - 148px));aspect-ratio:1;margin:0 auto;border-radius:10px;flex:none;
+#boardWrap{position:relative;width:100vw;margin:0;border-radius:0;flex:1;min-height:0;
  --board-rot:0deg;transform:rotate(var(--board-rot));transition:transform .7s ease;
  background:#fff8ec;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 0 3px rgba(120,72,20,.35);overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
@@ -95,14 +96,14 @@ body.game-on .wrap{max-width:none;padding:0}
 .yard .inner{position:relative;width:100%;height:100%;transform:rotate(calc(-1 * var(--board-rot)));transition:transform .7s ease;border-radius:14px;background:rgba(255,255,255,.92);
  border:3px solid;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:box-shadow .25s}
 .yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow)}
-.yard img.face{height:40%;object-fit:contain;margin-top:2%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
+.yard img.face{height:34%;max-width:72%;object-fit:contain;margin-top:2%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
 .yard .ynm{font-weight:900;font-size:clamp(12px,3.6vw,17px);line-height:1.1}
 .yard .ytag{font-size:clamp(9px,2.6vw,12px);font-weight:700;color:#475569;background:rgba(0,0,0,.07);
  padding:1px 7px;border-radius:99px;margin-top:2px;white-space:nowrap}
 .yard .slots{position:absolute;inset:auto 0 4% 0;display:flex;justify-content:center;gap:16%}
 .yard .slotc{width:15%;aspect-ratio:1;border-radius:50%;border:2.5px dashed;background:rgba(255,255,255,.7)}
 #yard-cherry{left:0;top:0}#yard-berry{right:0;top:0}#yard-angry{left:0;bottom:0}#yard-trio{right:0;bottom:0}
-#yard-trio .trioimgs{display:flex;align-items:flex-end;justify-content:center;height:52%;margin-top:3%}
+#yard-trio .trioimgs{display:flex;align-items:flex-end;justify-content:center;height:44%;margin-top:3%}
 #yard-trio .trioimgs img{height:100%;object-fit:contain;margin:0 -7%}
 #centerHome{position:absolute;left:40%;top:40%;width:20%;height:20%;z-index:2}
 #centerHome .tri{position:absolute;inset:0}
@@ -119,15 +120,15 @@ body.game-on .wrap{max-width:none;padding:0}
  transition:left .24s ease,top .24s ease,transform .7s ease;user-select:none}
 .token.movable{cursor:pointer;animation:pulse .65s ease-in-out infinite alternate;z-index:8}
 @keyframes pulse{from{transform:translate(-50%,-58%) rotate(calc(-1 * var(--board-rot))) scale(1)}to{transform:translate(-50%,-72%) rotate(calc(-1 * var(--board-rot))) scale(1.22)}}
-.controlRow{width:min(100vw,calc(100dvh - 148px));margin:0 auto;flex:1;min-height:76px;
+.controlRow{width:100vw;margin:0;flex:none;height:88px;
  display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:6px 14px 10px}
 #rollBtn{width:74px;height:74px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:36px;
  background:linear-gradient(180deg,#ffd34d,#f5a623);box-shadow:0 8px 20px rgba(245,166,35,.4)}
 #rollBtn:disabled{opacity:.38;box-shadow:none;filter:grayscale(.6)}
 #rollBtn:not(:disabled){animation:rollGlow .7s ease-in-out infinite alternate}
 @keyframes rollGlow{from{transform:scale(1)}to{transform:scale(1.09)}}
-#chatCard.gameMode{position:fixed;top:56px;left:8px;right:8px;z-index:45;margin:0;
- max-height:64dvh;overflow-y:auto;display:none;background:rgba(24,16,52,.97)}
+#chatCard.gameMode{position:fixed;top:52px;left:8px;right:8px;z-index:45;margin:0;padding:10px;
+ max-height:42dvh;overflow-y:auto;display:none;background:rgba(24,16,52,.97)}
 #chatCard.gameMode.open{display:block}
 .yard.off{opacity:.32;filter:grayscale(.9)}
 .turnrow{display:flex;align-items:center;gap:11px}
@@ -163,26 +164,26 @@ body.game-on .wrap{max-width:none;padding:0}
 /* ---------- chat ---------- */
 #chatCard{display:none}
 #chatCard.on{display:block}
-#chatLog{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px 1px 8px;scrollbar-width:thin}
+#chatLog{max-height:118px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px 1px 8px;scrollbar-width:thin}
 .chatEmpty{opacity:.75;font-size:13.5px;text-align:center;padding:8px 0}
 .cmsg{display:flex;gap:8px;align-items:flex-end;max-width:88%}
 .cmsg.me{align-self:flex-end;flex-direction:row-reverse}
-.cmsg img{width:34px;height:34px;object-fit:contain;flex:none}
+.cmsg img{width:29px;height:29px;object-fit:contain;flex:none}
 .cmsg .bub{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
- padding:8px 11px;border-radius:16px;border-bottom-left-radius:5px;font-size:15px;line-height:1.4;word-break:break-word}
+ padding:6px 9px;border-radius:14px;border-bottom-left-radius:5px;font-size:15px;line-height:1.4;word-break:break-word}
 .cmsg.me .bub{border-bottom-left-radius:16px;border-bottom-right-radius:5px;background:rgba(245,185,33,.22);border-color:rgba(245,185,33,.45)}
 .cmsg .who{font-size:11.5px;font-weight:800;opacity:.9;margin-bottom:2px}
 .cmsg .bub.big{font-size:42px;line-height:1.15;padding:6px 12px;background:transparent;border:0}
 .chatrow{display:flex;gap:7px;align-items:center}
-.chatrow input{flex:1;min-width:0;padding:12px 13px;border-radius:99px;border:1.5px solid rgba(255,255,255,.28);
+.chatrow input{flex:1;min-width:0;padding:9px 12px;border-radius:99px;border:1.5px solid rgba(255,255,255,.28);
  background:rgba(0,0,0,.3);color:#fff;font-size:15.5px}
-.chatrow .sendbtn{width:47px;height:47px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:19px;
+.chatrow .sendbtn{width:40px;height:40px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:19px;
  background:linear-gradient(180deg,#ffd34d,#f5a623);color:#241a00}
-.chatrow .emojibtn{width:47px;height:47px;flex:none;border-radius:50%;cursor:pointer;font-size:21px;
+.chatrow .emojibtn{width:40px;height:40px;flex:none;border-radius:50%;cursor:pointer;font-size:21px;
  border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
 #emojiPick{display:none;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px 2px 2px}
 #emojiPick.on{display:grid}
-#emojiPick button{font-size:25px;padding:7px 0;border:0;border-radius:11px;background:rgba(255,255,255,.06);cursor:pointer}
+#emojiPick button{font-size:22px;padding:5px 0;border:0;border-radius:11px;background:rgba(255,255,255,.06);cursor:pointer}
 #emojiPick button:active{background:rgba(245,185,33,.3)}
 .quickemo{display:flex;gap:6px;margin-bottom:9px}
 .quickemo button{flex:1;padding:7px 0;font-size:22px;border-radius:12px;cursor:pointer;
@@ -249,8 +250,8 @@ body.game-on .wrap{max-width:none;padding:0}
 <!-- GAME -->
 <section id="game" class="screen">
  <div class="gameTop">
-  <div class="quickTop" id="quickEmoTop"></div>
   <button class="iconbtn" id="chatBtn" title="চ্যাট">💬<span class="badge"></span></button>
+  <div class="quickTop" id="quickEmoTop"></div>
   <button class="iconbtn" id="soundBtn" title="সাউন্ড">🔊</button>
   <button class="iconbtn" id="leaveBtn" title="বেরিয়ে যাও">🏠</button>
  </div>
