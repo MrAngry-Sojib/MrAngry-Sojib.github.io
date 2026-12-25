@@ -85,10 +85,13 @@ body.game-on .wrap{max-width:none;padding:0}
 .diceSlot .pin{width:34px;height:34px;flex:none;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
  display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.4)}
 .diceSlot .pin span{transform:rotate(45deg);font-size:17px}
-.diceSlot .diceFace{width:46px;height:46px;flex:none;border-radius:10px;background:#f8d7da;position:relative;
- box-shadow:inset 0 0 0 2px rgba(120,72,20,.2)}
+.diceSlot .diceFace{width:46px;height:46px;flex:none;border-radius:11px;position:relative;
+ background:linear-gradient(145deg,#ffffff 0%,#f4f1ea 55%,#d9d4c8 100%);
+ box-shadow:inset 0 2px 3px rgba(255,255,255,.95),inset 0 -4px 6px rgba(90,70,40,.28),
+ inset 3px 0 5px rgba(255,255,255,.6),inset -3px 0 5px rgba(90,70,40,.18),
+ 0 4px 8px rgba(0,0,0,.45);transform-style:preserve-3d}
 .diceSlot.active{border-color:#f5b921;box-shadow:0 0 0 2px rgba(245,185,33,.5),0 0 18px rgba(245,185,33,.55)}
-.diceSlot.active .diceFace{background:#fffdf6}
+.diceSlot.active .diceFace{background:linear-gradient(145deg,#ffffff,#fff8ea 55%,#e8ddc4)}
 .diceSlot.clickable{cursor:pointer;animation:slotBounce .6s ease-in-out infinite alternate}
 @keyframes slotBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 .diceSlot .arrow{position:absolute;top:50%;transform:translateY(-50%);font-size:24px;display:none;
@@ -96,9 +99,15 @@ body.game-on .wrap{max-width:none;padding:0}
 .diceSlot.active .arrow{display:block}
 .diceSlot.side-l .arrow{right:-30px}.diceSlot.side-r .arrow{left:-30px}
 @keyframes arrowNudge{from{margin-left:0}to{margin-left:5px}}
-.diceFace.rolling{animation:diceSpin .16s linear infinite}
-@keyframes diceSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(24deg) scale(1.14) translateY(-4px)}
- 100%{transform:rotate(-18deg) scale(1)}}
+.diceFace.rolling{animation:diceTumble .68s cubic-bezier(.25,.7,.35,1) both}
+@keyframes diceTumble{
+ 0%{transform:translateY(0) rotate(0deg) scale(1)}
+ 18%{transform:translateY(-13px) rotate(95deg) scale(1.12)}
+ 38%{transform:translateY(2px) rotate(185deg) scale(.96)}
+ 55%{transform:translateY(-8px) rotate(262deg) scale(1.07)}
+ 72%{transform:translateY(1px) rotate(322deg) scale(.98)}
+ 86%{transform:translateY(-3px) rotate(348deg) scale(1.02)}
+ 100%{transform:translateY(0) rotate(360deg) scale(1)}}
 .token.moving{animation:tokenSpin .3s ease-in-out infinite;z-index:9}
 @keyframes tokenSpin{0%{transform:translate(-50%,-58%) rotate(-14deg) scale(1.12)}
  50%{transform:translate(-50%,-86%) rotate(14deg) scale(1.22)}
@@ -194,7 +203,9 @@ body.game-on .wrap{max-width:none;padding:0}
  box-shadow:0 7px 16px rgba(0,0,0,.4),inset 0 0 0 2px rgba(120,72,20,.25)}
 #dice.rolling{animation:shake .12s linear infinite}
 @keyframes shake{0%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-4px)}100%{transform:rotate(-7deg)}}
-.pip{position:absolute;width:15%;height:15%;border-radius:50%;background:#1e293b;transform:translate(-50%,-50%)}
+.pip{position:absolute;width:15%;height:15%;border-radius:50%;transform:translate(-50%,-50%);
+ background:radial-gradient(circle at 38% 32%,#4b5563,#111827 70%);
+ box-shadow:inset 0 2px 3px rgba(0,0,0,.85),0 1px 1px rgba(255,255,255,.75)}
 .pip.red{background:#e11d48}
 #rollBtn{margin-top:12px}
 #rollBtn:disabled{background:linear-gradient(180deg,#94a3b8,#64748b);color:#e2e8f0}
@@ -366,6 +377,28 @@ const HOME_COL={cherry:[[7,1],[7,2],[7,3],[7,4],[7,5]],
  angry:[[13,7],[12,7],[11,7],[10,7],[9,7]],
  trio:[[7,13],[7,12],[7,11],[7,10],[7,9]]};
 const SAFE=new Set([0,8,13,21,26,34,39,47]);
+/* seats = board corners. In 2-player games the two players sit diagonal
+   (1/3 or 2/4): first active keeps own seat, second takes diagonal seat. */
+const SEATS={
+ cherry:{start:0,centre:[3,3],base:[[1.6,1.6],[4.4,1.6],[1.6,4.4],[4.4,4.4]]},
+ berry:{start:13,centre:[12,3],base:[[10.6,1.6],[13.4,1.6],[10.6,4.4],[13.4,4.4]]},
+ trio:{start:26,centre:[12,12],base:[[10.6,10.6],[13.4,10.6],[10.6,13.4],[13.4,13.4]]},
+ angry:{start:39,centre:[3,12],base:[[1.6,10.6],[4.4,10.6],[1.6,13.4],[4.4,13.4]]}};
+/* angry BL diagonal berry TR; cherry TL diagonal trio BR; berry TR diagonal angry BL */
+function seatMap(){
+ const map={angry:"angry",cherry:"cherry",berry:"berry",trio:"trio"};
+ if(G&&G.active&&G.active.length===2){
+  const a=G.active[0],b=G.active[1];
+  const diag={angry:"berry",cherry:"trio",berry:"angry"}[a];
+  map[a]=a;map[b]=diag;
+  const used=new Set([a,diag]);
+  const rest=["cherry","berry","trio","angry"].filter(x=>!used.has(x));
+  const others=ORDER.filter(c=>c!==a&&c!==b).concat(["trio"]);
+  others.forEach((k,i)=>map[k]=rest[i]);
+ }
+ return map;
+}
+function seatOf(ch){return seatMap()[ch]||ch;}
 
 /* ================= state ================= */
 let mode=null;            /* solo | host | guest */
@@ -426,10 +459,12 @@ function noiseBurst(t0,dur,vol,freq){
 }
 const SFX={
  click(){tone(900,0,.06,"square",.05,1400);},
- roll(){for(let i=0;i<7;i++)noiseBurst(i*.08,.045,.14,900+Math.random()*1600);
-       tone(300,.5,.22,"sine",.12,90);},
- dice(v){if(v===6){[523,784,1046,1318,1568].forEach((f,i)=>tone(f,i*.06,.17,"square",.07));noiseBurst(.3,.12,.07,3600);}
-       else tone(500,0,.18,"sine",.14,180);},
+ roll(){const hits=[0,.06,.13,.21,.30,.40,.51];
+       hits.forEach((t,i)=>{noiseBurst(t,.028,.20-i*.018,2600+Math.random()*1400);
+        tone(1900+Math.random()*700,t,.03,"triangle",.05,900);});
+       noiseBurst(.62,.05,.16,700);tone(170,.62,.16,"sine",.16,65);},
+ dice(v){noiseBurst(0,.035,.13,900);tone(150,0,.12,"sine",.12,70);
+       if(v===6)[523,784,1046,1318,1568].forEach((f,i)=>tone(f,.05+i*.06,.17,"square",.07));},
  step(){const f=320+Math.random()*300;tone(f,0,.13,"sine",.14,f*2.6);tone(f*1.5,.05,.09,"triangle",.07,f*3);},
  out(){tone(240,0,.2,"sine",.16,980);noiseBurst(.02,.06,.08,2400);},
  capture(){tone(1600,0,.36,"sine",.16,140);tone(900,.1,.3,"triangle",.1,120);noiseBurst(.32,.2,.22,420);
@@ -510,14 +545,14 @@ const cellEls=[];
 })();
 
 function tokenXY(ch,i,p){
- let gx,gy;
- if(p<0){gx=CHARS[ch].base[i][0];gy=CHARS[ch].base[i][1];}
+ let gx,gy;const seat=seatOf(ch);
+ if(p<0){gx=SEATS[seat].base[i][0];gy=SEATS[seat].base[i][1];}
  else if(p>=56){
-  const off={cherry:[-1.15,0],berry:[0,-1.15],angry:[0,1.15]}[ch];
+  const off={cherry:[-1.15,0],berry:[0,-1.15],angry:[0,1.15],trio:[1.15,0]}[seat];
   const j=[[-0.42,-0.42],[0.42,-0.42],[-0.42,0.42],[0.42,0.42]][i];
   gx=7.5+off[0]+j[0];gy=7.5+off[1]+j[1];
  }else{
-  const rc=p<=50?PATH[(CHARS[ch].start+p)%52]:HOME_COL[ch][p-51];
+  const rc=p<=50?PATH[(SEATS[seat].start+p)%52]:HOME_COL[seat][p-51];
   gx=rc[1]+0.5;gy=rc[0]+0.5;
  }
  const[x,y]=rotPoint(gx,gy);
@@ -533,32 +568,46 @@ function diceFace(el,v){
   '" style="left:'+p[0]+'%;top:'+p[1]+'%;width:19%;height:19%"></span>').join("");
 }
 function drawDice(v){if(G)diceFace($("dice-"+G.turn),v);}
-const BOARD_ROT={angry:-90,cherry:180,berry:90}; /* own house bottom-right */
+const BOARD_ROT={angry:-90,cherry:180,berry:90,trio:0}; /* own house bottom-right */
 function rotPoint(x,y){
- const t=BOARD_ROT[myChar]||0;
+ const t=BOARD_ROT[seatOf(myChar)]||0;
  if(t===-90)return[y,15-x];
  if(t===90)return[15-y,x];
  if(t===180)return[15-x,15-y];
  return[x,y];
 }
 function applyOrientation(){
+ const map=seatMap();
+ const occupant={};Object.keys(map).forEach(k=>occupant[map[k]]=k);
  cellEls.forEach(o=>{
   const[x,y]=rotPoint(o.c+0.5,o.r+0.5);
   o.el.style.gridColumn=Math.round(x-0.5)+1;
   o.el.style.gridRow=Math.round(y-0.5)+1;
+  let kind="";
+  for(const seat of["cherry","berry","trio","angry"]){
+   const st=PATH[SEATS[seat].start];
+   if(st[0]===o.r&&st[1]===o.c)kind="start-"+occupant[seat];
+   else if(HOME_COL[seat].some(q=>q[0]===o.r&&q[1]===o.c))kind="home-"+occupant[seat];
+  }
+  if(o.el.className!=="cell "+kind)o.el.className="cell "+kind;
  });
- const centres={cherry:[3,3],berry:[12,3],angry:[3,12],trio:[12,12]};
- Object.keys(centres).forEach(k=>{
-  const[cx,cy]=rotPoint(centres[k][0],centres[k][1]);
+ Object.keys(map).forEach(k=>{
+  const c=SEATS[map[k]].centre;
+  const[cx,cy]=rotPoint(c[0],c[1]);
   const el=$("yard-"+k);if(!el)return;
   el.style.left=((cx-3)/15*100)+"%";el.style.top=((cy-3)/15*100)+"%";
   el.style.right="auto";el.style.bottom="auto";
  });
- const sideCols=["#c4b5fd","#fcd34d","#86efac","#fda4af"]; /* top,right,bottom,left */
- const steps=((BOARD_ROT[myChar]||0)/90+4)%4;
- const tris=[$("centerHome").querySelector(".t-berry"),$("centerHome").querySelector(".t-trio"),
-             $("centerHome").querySelector(".t-angry"),$("centerHome").querySelector(".t-cherry")];
- tris.forEach((el,i)=>{if(el)el.style.background=sideCols[(i-steps+4)%4];});
+ const light={angry:"#86efac",cherry:"#fda4af",berry:"#c4b5fd",trio:"#fcd34d"};
+ const triBySide={left:".t-cherry",top:".t-berry",bottom:".t-angry",right:".t-trio"};
+ ["cherry","berry","trio","angry"].forEach(seat=>{
+  const mid=HOME_COL[seat][2]; /* [r,c] middle of home column */
+  const[x,y]=rotPoint(mid[1]+0.5,mid[0]+0.5);
+  const dx=x-7.5,dy=y-7.5;
+  const side=Math.abs(dx)>Math.abs(dy)?(dx<0?"left":"right"):(dy<0?"top":"bottom");
+  const el=$("centerHome").querySelector(triBySide[side]);
+  if(el)el.style.background=light[occupant[seat]];
+ });
 }
 function render(){
  if(!G)return;
@@ -585,7 +634,7 @@ function render(){
   const active=G.active.includes(ch);
   slot.style.display=active?"flex":"none";
   if(!active)return;
-  const c0={cherry:[3,3],berry:[12,3],angry:[3,12]}[ch];
+  const c0=SEATS[seatOf(ch)].centre;
   const[cx,cy]=rotPoint(c0[0],c0[1]);
   const strip=cy<7.5?$("diceTop"):$("diceBottom");
   if(slot.parentNode!==strip)strip.appendChild(slot);
@@ -636,7 +685,7 @@ function movableFor(ch,dice){
  });
  return out;
 }
-function globalIdx(ch,p){return p>=0&&p<=50?(CHARS[ch].start+p)%52:-1;}
+function globalIdx(ch,p){return p>=0&&p<=50?(SEATS[seatOf(ch)].start+p)%52:-1;}
 function startGame(){
  G.phase="playing";G.turn=G.active[0];G.dice=0;G.turnPhase="roll";G.movable=[];
  G.sixCount=0;G.winner=null;G.noSix={angry:0,cherry:0,berry:0};G.moving=null;
@@ -698,15 +747,19 @@ function rollValue(ch){
 }
 function animateDice(){
  if(diceAnimTimer)return;
+ let delay=55,last=0;
  const tick=()=>{
   if(!G||G.turnPhase!=="anim"||G.dice){
-   clearInterval(diceAnimTimer);diceAnimTimer=null;
+   diceAnimTimer=null;
    if(G)diceFace($("dice-"+G.turn),G.dice);
    return;
   }
-  diceFace($("dice-"+G.turn),1+Math.floor(Math.random()*6));
+  let v;do{v=1+Math.floor(Math.random()*6);}while(v===last);
+  last=v;diceFace($("dice-"+G.turn),v);
+  delay=Math.min(150,delay*1.28); /* faces slow down smoothly as dice settles */
+  diceAnimTimer=setTimeout(tick,delay);
  };
- diceAnimTimer=setInterval(tick,90);tick();
+ tick();
 }
 function doMove(ch,idx){
  if(!isHostLike()||busy||!G||G.phase!=="playing"||G.turn!==ch||G.turnPhase!=="move")return;
