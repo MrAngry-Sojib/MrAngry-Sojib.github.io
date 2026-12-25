@@ -126,6 +126,16 @@ body.game-on .wrap{max-width:none;padding:0}
  border:1.5px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4)}
 #chatBar button{width:44px;height:44px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:18px;
  background:linear-gradient(180deg,#ffd34d,#f5a623);color:#241a00}
+.burst{position:absolute;z-index:28;pointer-events:none;transform:translate(-50%,-50%);
+ font-size:clamp(30px,9vw,46px);animation:burstPop .75s ease-out forwards;
+ filter:drop-shadow(0 4px 10px rgba(249,115,22,.7))}
+@keyframes burstPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-14deg)}
+ 35%{opacity:1;transform:translate(-50%,-50%) scale(1.35) rotate(8deg)}
+ 100%{opacity:0;transform:translate(-50%,-58%) scale(1.7) rotate(16deg)}}
+.spark{position:absolute;z-index:28;width:9px;height:9px;border-radius:50%;pointer-events:none;
+ transform:translate(-50%,-50%);animation:sparkFly .8s cubic-bezier(.15,.7,.35,1) forwards}
+@keyframes sparkFly{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.25)}}
 .chatBubble{position:absolute;z-index:30;max-width:48%;transform:translate(-50%,-50%);pointer-events:none;
  background:rgba(13,13,34,.94);border:2px solid var(--gold);color:#fff;border-radius:16px;
  padding:8px 12px;font-size:15.5px;font-weight:700;line-height:1.35;text-align:center;word-break:break-word;
@@ -672,9 +682,27 @@ function emit(type,char,extra){
  G.eventSeq++;G.event=Object.assign({seq:G.eventSeq,type:type,char:char||null},extra||{});
  playEvent(G.event);
 }
+function burstAt(gi,ch){
+ if(gi==null||gi<0||!$("game").classList.contains("on"))return;
+ const rc=PATH[gi];const[x,y]=rotPoint(rc[1]+0.5,rc[0]+0.5);
+ const left=(x/15*100)+"%",top=(y/15*100)+"%";
+ const b=document.createElement("div");b.className="burst";b.textContent="💥";
+ b.style.left=left;b.style.top=top;$("boardWrap").appendChild(b);
+ setTimeout(()=>b.remove(),800);
+ const cols=["#f97316","#facc15","#ef4444",CHARS[ch]?CHARS[ch].color:"#fff","#ffffff"];
+ for(let i=0;i<16;i++){
+  const sp=document.createElement("span");sp.className="spark";
+  const ang=(i/16)*Math.PI*2+Math.random()*.4,dist=34+Math.random()*46;
+  sp.style.left=left;sp.style.top=top;sp.style.background=cols[i%cols.length];
+  sp.style.setProperty("--dx",(Math.cos(ang)*dist)+"px");
+  sp.style.setProperty("--dy",(Math.sin(ang)*dist-14)+"px");
+  $("boardWrap").appendChild(sp);setTimeout(()=>sp.remove(),850);
+ }
+}
 function playEvent(ev){
  if(!ev||ev.seq<=lastEventSeq)return;lastEventSeq=ev.seq;
  if(SFX[ev.type])SFX[ev.type](ev.value);
+ if(ev.type==="capture")burstAt(ev.gi,ev.char);
  if(ev.type==="turn"&&ev.char===myChar)SFX.turn();
  if(ev.type==="chat"&&ev.char!==myChar)SFX.chat();
 }
@@ -776,21 +804,21 @@ function doMove(ch,idx){
   let extra=false,notes=[];
   if(dice===6)extra=true;
   /* capture */
-  const np=G.tokens[ch][idx],gi=globalIdx(ch,np);
+  const np=G.tokens[ch][idx],gi=globalIdx(ch,np);let captured=false;
   if(gi>=0&&!SAFE.has(gi)){
    ORDER.forEach(oc=>{
     if(oc===ch)return;
     const victims=[];
     G.tokens[oc].forEach((op,oi)=>{if(globalIdx(oc,op)===gi)victims.push(oi);});
     if(victims.length===1){ /* a pair (block) cannot be captured */
-     G.tokens[oc][victims[0]]=-1;extra=true;
+     G.tokens[oc][victims[0]]=-1;extra=true;captured=true;
      notes.push("⚔️ "+CHARS[ch].name+" "+CHARS[oc].name+"-এর গুটি কেটে দিলো! 🥲");
-     emit("capture",ch);
     }else if(victims.length>1){
      notes.push("🛡️ "+CHARS[oc].name+"-এর জোড়া গুটি — কাটা গেলো না!");
     }
    });
   }else if(gi>=0&&SAFE.has(gi)){emit("safe",ch);notes.push("⭐ নিরাপদ ঘরে পৌঁছালো!");}
+  if(captured)emit("capture",ch,{gi:gi});
   if(np>=56){extra=true;emit("home",ch);
    notes.push("🏠 "+CHARS[ch].name+"-এর একটা গুটি ঘরে পৌঁছালো! ("+
     G.tokens[ch].filter(x=>x>=56).length+"/৪)");}
