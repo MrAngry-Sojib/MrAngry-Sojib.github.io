@@ -671,9 +671,15 @@ function doRoll(ch){
    return;
   }
   G.movable=mv;G.turnPhase="move";
-  G.msg=CHARS[ch].emoji+" "+CHARS[ch].name+"-এর "+v+" উঠলো!"+
-   (v===6?" ছক্কা! 🎉":"");
+  G.msg="";
   sync();
+  /* auto move: only one token can move (or all movable are stacked together) */
+  const sameSpot=mv.every(i=>G.tokens[ch][i]===G.tokens[ch][mv[0]]);
+  if(mv.length===1||sameSpot){
+   const only=mv[0];
+   setTimeout(()=>{if(G&&G.phase==="playing"&&G.turn===ch&&G.turnPhase==="move")
+    doMove(ch,only);},650);
+  }
  },680);
 }
 function rollValue(ch){
