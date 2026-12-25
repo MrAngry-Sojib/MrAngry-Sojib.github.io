@@ -71,8 +71,59 @@ details{font-size:14px;line-height:1.7}summary{cursor:pointer;font-weight:700}
 .topbar .ttl{flex:1;font-weight:900;font-size:19px}
 .iconbtn{width:42px;height:42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);
  background:rgba(255,255,255,.09);color:#fff;font-size:19px;cursor:pointer;flex:none}
+body.game-on{background:
+ repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 46px,transparent 46px 92px),
+ repeating-linear-gradient(-45deg,rgba(255,255,255,.04) 0 46px,transparent 46px 92px),
+ radial-gradient(800px 500px at 50% 0%,rgba(59,130,246,.45),transparent 65%),
+ linear-gradient(165deg,#1e3a8a,#172554 60%,#111827)}
 body.game-on .wrap{max-width:none;padding:0}
 #game.on{display:flex;flex-direction:column;height:100dvh}
+.diceStrip{position:relative;width:min(100vw,calc(100dvh - 248px));height:66px;margin:0 auto;flex:none}
+.diceSlot{position:absolute;top:4px;width:104px;height:58px;border-radius:13px;cursor:default;
+ display:flex;align-items:center;gap:7px;padding:5px 8px;border:3px solid rgba(255,255,255,.25);
+ background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));transition:box-shadow .2s,opacity .2s}
+.diceSlot .pin{width:34px;height:34px;flex:none;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
+ display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.4)}
+.diceSlot .pin span{transform:rotate(45deg);font-size:17px}
+.diceSlot .diceFace{width:46px;height:46px;flex:none;border-radius:10px;background:#f8d7da;position:relative;
+ box-shadow:inset 0 0 0 2px rgba(120,72,20,.2)}
+.diceSlot.active{border-color:#f5b921;box-shadow:0 0 0 2px rgba(245,185,33,.5),0 0 18px rgba(245,185,33,.55)}
+.diceSlot.active .diceFace{background:#fffdf6}
+.diceSlot.clickable{cursor:pointer;animation:slotBounce .6s ease-in-out infinite alternate}
+@keyframes slotBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.diceSlot .arrow{position:absolute;top:50%;transform:translateY(-50%);font-size:24px;display:none;
+ filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));animation:arrowNudge .5s ease-in-out infinite alternate}
+.diceSlot.active .arrow{display:block}
+.diceSlot.side-l .arrow{right:-30px}.diceSlot.side-r .arrow{left:-30px}
+@keyframes arrowNudge{from{margin-left:0}to{margin-left:5px}}
+.diceFace.rolling{animation:diceSpin .16s linear infinite}
+@keyframes diceSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(24deg) scale(1.14) translateY(-4px)}
+ 100%{transform:rotate(-18deg) scale(1)}}
+.token.moving{animation:tokenSpin .3s ease-in-out infinite;z-index:9}
+@keyframes tokenSpin{0%{transform:translate(-50%,-58%) rotate(-14deg) scale(1.12)}
+ 50%{transform:translate(-50%,-86%) rotate(14deg) scale(1.22)}
+ 100%{transform:translate(-50%,-58%) rotate(-14deg) scale(1.12)}}
+#menuBar{flex:none;height:54px;display:flex;align-items:center;gap:10px;padding:6px 12px;
+ background:rgba(10,12,32,.55);border-top:1px solid rgba(255,255,255,.14)}
+#menuBtn{width:44px;height:44px;border-radius:12px;border:2px solid var(--gold);cursor:pointer;
+ background:rgba(245,185,33,.16);color:#fff;font-size:21px}
+#menuOpts{display:none;gap:9px}
+#menuOpts.open{display:flex}
+#menuOpts button{height:44px;padding:0 17px;border-radius:12px;cursor:pointer;font-size:19px;
+ border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+#chatBar{display:none;gap:7px;padding:5px 8px;flex:none}
+#chatBar.open{display:flex}
+#chatBar input{flex:1;min-width:0;padding:10px 13px;border-radius:99px;font-size:15px;color:#fff;
+ border:1.5px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4)}
+#chatBar button{width:44px;height:44px;flex:none;border:0;border-radius:50%;cursor:pointer;font-size:18px;
+ background:linear-gradient(180deg,#ffd34d,#f5a623);color:#241a00}
+.chatBubble{position:absolute;z-index:30;max-width:48%;transform:translate(-50%,-50%);pointer-events:none;
+ background:rgba(13,13,34,.94);border:2px solid var(--gold);color:#fff;border-radius:16px;
+ padding:8px 12px;font-size:15.5px;font-weight:700;line-height:1.35;text-align:center;word-break:break-word;
+ box-shadow:0 8px 20px rgba(0,0,0,.5);animation:bubbleLife 4.2s ease forwards}
+@keyframes bubbleLife{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}
+ 10%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+ 82%{opacity:1}100%{opacity:0;transform:translate(-50%,-72%) scale(.96)}}
 .gameTop{display:flex;align-items:center;gap:5px;padding:5px 6px;flex:none}
 .gameTop .iconbtn{width:38px;height:38px;font-size:17px;border-radius:11px}
 .quickTop{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
@@ -83,7 +134,7 @@ body.game-on .wrap{max-width:none;padding:0}
 #chatBtn .badge{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;
  background:#f43f6e;border:2px solid #1b1035;display:none}
 #chatBtn.unread .badge{display:block}
-#boardWrap{position:relative;width:100vw;margin:0;border-radius:0;flex:1;min-height:0;
+#boardWrap{position:relative;width:min(100vw,calc(100dvh - 248px));aspect-ratio:1;margin:auto;border-radius:8px;flex:none;
  background:#fff8ec;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 0 3px rgba(120,72,20,.35);overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
 .cell{border:.5px solid rgba(90,60,30,.35);background:#fffdf6;position:relative;
@@ -96,15 +147,18 @@ body.game-on .wrap{max-width:none;padding:0}
 .yard .inner{position:relative;width:100%;height:100%;border-radius:14px;background:rgba(255,255,255,.92);
  border:3px solid;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:box-shadow .25s}
 .yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow)}
-.yard img.face{height:34%;max-width:72%;object-fit:contain;margin-top:2%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
-.yard .ynm{font-weight:900;font-size:clamp(12px,3.6vw,17px);line-height:1.1}
+.yard img.face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+ transform:scale(1.12);filter:drop-shadow(0 4px 7px rgba(0,0,0,.35))}
+.yard .ynm{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:3;font-weight:900;
+ font-size:clamp(12px,3.6vw,17px);line-height:1.1;background:rgba(255,255,255,.88);
+ padding:2px 10px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .yard .ytag{font-size:clamp(9px,2.6vw,12px);font-weight:700;color:#475569;background:rgba(0,0,0,.07);
  padding:1px 7px;border-radius:99px;margin-top:2px;white-space:nowrap}
 .yard .slots{position:absolute;inset:auto 0 4% 0;display:flex;justify-content:center;gap:16%}
 .yard .slotc{width:15%;aspect-ratio:1;border-radius:50%;border:2.5px dashed;background:rgba(255,255,255,.7)}
 #yard-cherry{left:0;top:0}#yard-berry{right:0;top:0}#yard-angry{left:0;bottom:0}#yard-trio{right:0;bottom:0}
-#yard-trio .trioimgs{display:flex;align-items:flex-end;justify-content:center;height:44%;margin-top:3%}
-#yard-trio .trioimgs img{height:100%;object-fit:contain;margin:0 -7%}
+#yard-trio .trioimgs{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+#yard-trio .trioimgs img{height:104%;object-fit:contain;margin:0 -8%}
 #centerHome{position:absolute;left:40%;top:40%;width:20%;height:20%;z-index:2}
 #centerHome .tri{position:absolute;inset:0}
 #centerHome .t-cherry{background:#fda4af;clip-path:polygon(0 0,50% 50%,0 100%)}
@@ -251,9 +305,13 @@ body.game-on .wrap{max-width:none;padding:0}
 <section id="game" class="screen">
  <div class="gameTop">
   <div class="quickTop" id="quickEmoTop"></div>
-  <button class="iconbtn" id="soundBtn" title="সাউন্ড">🔊</button>
-  <button class="iconbtn" id="leaveBtn" title="বেরিয়ে যাও">🏠</button>
+  <button class="iconbtn" id="chatBtn" title="চ্যাট">💬</button>
  </div>
+ <div id="chatBar">
+  <input id="chatInput" placeholder="মেসেজ লেখো…" maxlength="90" autocomplete="off">
+  <button id="chatSend" title="পাঠাও">➤</button>
+ </div>
+ <div class="diceStrip" id="diceTop"></div>
  <div id="boardWrap">
   <div id="cells"></div>
   <div id="centerHome">
@@ -264,9 +322,13 @@ body.game-on .wrap{max-width:none;padding:0}
   <div id="yards"></div>
   <div id="tokens"></div>
  </div>
- <div class="controlRow">
-  <div id="dice"></div>
-  <button id="rollBtn" title="ছক্কা ফেলো">🎲</button>
+ <div class="diceStrip" id="diceBottom"></div>
+ <div id="menuBar">
+  <button id="menuBtn" title="মেনু">☰</button>
+  <div id="menuOpts">
+   <button id="leaveBtn" title="হোম">🏠</button>
+   <button id="soundBtn" title="সাউন্ড">🔊</button>
+  </div>
  </div>
 </section>
 
@@ -322,7 +384,7 @@ function freshState(humanChars){
  return {phase:"lobby",players:players,active:ORDER.filter(c=>humanChars.includes(c)),
   tokens:{angry:[-1,-1,-1,-1],cherry:[-1,-1,-1,-1],berry:[-1,-1,-1,-1]},
   turn:"angry",dice:0,turnPhase:"roll",movable:[],sixCount:0,winner:null,
-  msg:"খেলা শুরু হওয়ার অপেক্ষা…",eventSeq:0,event:null,chatSeq:0};
+  msg:"",eventSeq:0,event:null,noSix:{angry:0,cherry:0,berry:0},moving:null};
 }
 function isHostLike(){return mode==="host"||mode==="solo";}
 function show(id){
@@ -366,11 +428,11 @@ const SFX={
  click(){tone(900,0,.06,"square",.05,1400);},
  roll(){for(let i=0;i<7;i++)noiseBurst(i*.08,.045,.14,900+Math.random()*1600);
        tone(300,.5,.22,"sine",.12,90);},
- dice(v){if(v===6){[660,880,1100,1470].forEach((f,i)=>tone(f,i*.07,.16,"square",.07));}
+ dice(v){if(v===6){[523,784,1046,1318,1568].forEach((f,i)=>tone(f,i*.06,.17,"square",.07));noiseBurst(.3,.12,.07,3600);}
        else tone(500,0,.18,"sine",.14,180);},
- step(){const f=380+Math.random()*260;tone(f,0,.11,"sine",.13,f*2.1);},
+ step(){const f=320+Math.random()*300;tone(f,0,.13,"sine",.14,f*2.6);tone(f*1.5,.05,.09,"triangle",.07,f*3);},
  out(){tone(240,0,.2,"sine",.16,980);noiseBurst(.02,.06,.08,2400);},
- capture(){tone(1400,0,.34,"sine",.15,180);noiseBurst(.3,.18,.2,500);
+ capture(){tone(1600,0,.36,"sine",.16,140);tone(900,.1,.3,"triangle",.1,120);noiseBurst(.32,.2,.22,420);
        tone(392,.42,.16,"square",.06);tone(370,.58,.16,"square",.06);tone(349,.74,.3,"square",.06);},
  safe(){tone(1318,0,.1,"triangle",.12);tone(1760,.08,.16,"triangle",.1);},
  home(){[523,784,659,1046,1318].forEach((f,i)=>tone(f,i*.09,.18,"square",.06));},
@@ -437,7 +499,14 @@ const cellEls=[];
   t.onclick=()=>onTokenTap(ch,i);
   tk.appendChild(t);
  }});
- drawDice(6);
+ ORDER.forEach(ch=>{
+  const slot=document.createElement("div");slot.className="diceSlot";slot.id="slot-"+ch;
+  slot.innerHTML='<span class="arrow">'+(ch==="angry"?"▶":"▶")+'</span>'+
+   '<div class="pin" style="background:'+CHARS[ch].color+'"><span>'+CHARS[ch].emoji+'</span></div>'+
+   '<div class="diceFace" id="dice-'+ch+'"></div>';
+  slot.onclick=()=>onDiceTap(ch);
+  $("diceBottom").appendChild(slot);
+ });
 })();
 
 function tokenXY(ch,i,p){
@@ -454,13 +523,16 @@ function tokenXY(ch,i,p){
  const[x,y]=rotPoint(gx,gy);
  return[x/15*100,y/15*100];
 }
-function drawDice(v){
+''function diceFace(el,v){
+ if(!el)return;
+ if(!v){el.innerHTML="";return;}
  const pos={1:[[50,50]],2:[[28,28],[72,72]],3:[[25,25],[50,50],[75,75]],
   4:[[28,28],[72,28],[28,72],[72,72]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],
   6:[[28,22],[72,22],[28,50],[72,50],[28,78],[72,78]]}[v]||[[50,50]];
- $("dice").innerHTML=pos.map(p=>'<span class="pip'+(v===1?" red":"")+
-  '" style="left:'+p[0]+'%;top:'+p[1]+'%"></span>').join("");
+ el.innerHTML=pos.map(p=>'<span class="pip'+(v===1?" red":"")+
+  '" style="left:'+p[0]+'%;top:'+p[1]+'%;width:19%;height:19%"></span>').join("");
 }
+function drawDice(v){if(G)diceFace($("dice-"+G.turn),v);}
 const BOARD_ROT={angry:-90,cherry:180,berry:90}; /* own house bottom-right */
 function rotPoint(x,y){
  const t=BOARD_ROT[myChar]||0;
@@ -508,12 +580,35 @@ function render(){
   for(let i=0;i<4;i++)
    $("tok-"+ch+"-"+i).style.display=G.active.includes(ch)?"flex":"none";
  });
- if(G.dice)drawDice(G.dice);
- $("dice").style.boxShadow="0 7px 16px rgba(0,0,0,.4),inset 0 0 0 4px "+CHARS[G.turn].color;
- const rb=$("rollBtn");
- const myRoll=G.phase==="playing"&&G.turn===myChar&&G.turnPhase==="roll"&&!busy;
- rb.disabled=!myRoll;
- rb.textContent=(G.phase==="playing"&&G.turn===myChar&&G.turnPhase==="move")?"👆":"🎲";
+ ORDER.forEach(ch=>{
+  const slot=$("slot-"+ch);if(!slot)return;
+  const active=G.active.includes(ch);
+  slot.style.display=active?"flex":"none";
+  if(!active)return;
+  const c0={cherry:[3,3],berry:[12,3],angry:[3,12]}[ch];
+  const[cx,cy]=rotPoint(c0[0],c0[1]);
+  const strip=cy<7.5?$("diceTop"):$("diceBottom");
+  if(slot.parentNode!==strip)strip.appendChild(slot);
+  const leftSide=cx<7.5;
+  slot.classList.toggle("side-l",leftSide);slot.classList.toggle("side-r",!leftSide);
+  slot.style.left=leftSide?"2px":"auto";slot.style.right=leftSide?"auto":"2px";
+  slot.querySelector(".arrow").textContent=leftSide?"▶":"◀";
+  const isTurn=G.phase==="playing"&&G.turn===ch;
+  slot.classList.toggle("active",isTurn);
+  slot.classList.toggle("clickable",
+   isTurn&&ch===myChar&&G.turnPhase==="roll"&&!busy);
+  const face=$("dice-"+ch);
+  if(isTurn&&G.turnPhase==="anim"&&!G.dice){
+   face.classList.add("rolling");animateDice();
+  }else{
+   face.classList.remove("rolling");
+   diceFace(face,isTurn?G.dice:0);
+  }
+ });
+ ORDER.forEach(ch=>{for(let i=0;i<4;i++){
+  const el=$("tok-"+ch+"-"+i);
+  el.classList.toggle("moving",!!(G.moving&&G.moving.ch===ch&&G.moving.idx===i));
+ }});
  renderLobby();
 }
 
@@ -544,7 +639,7 @@ function movableFor(ch,dice){
 function globalIdx(ch,p){return p>=0&&p<=50?(CHARS[ch].start+p)%52:-1;}
 function startGame(){
  G.phase="playing";G.turn=G.active[0];G.dice=0;G.turnPhase="roll";G.movable=[];
- G.sixCount=0;G.winner=null;
+ G.sixCount=0;G.winner=null;G.noSix={angry:0,cherry:0,berry:0};G.moving=null;
  G.tokens={angry:[-1,-1,-1,-1],cherry:[-1,-1,-1,-1],berry:[-1,-1,-1,-1]};
  G.msg="খেলা শুরু! 🎲 Angry প্রথমে ছক্কা ফেলবে — ৬ উঠলেই গুটি বের হবে।";
  emit("join","angry");show("game");sync();
@@ -556,11 +651,11 @@ function nextTurn(){
 }
 function doRoll(ch){
  if(!isHostLike()||busy||!G||G.phase!=="playing"||G.turn!==ch||G.turnPhase!=="roll")return;
- busy=true;G.turnPhase="anim";
+ busy=true;G.turnPhase="anim";G.dice=0;
  G.msg=CHARS[ch].emoji+" "+CHARS[ch].name+" ছক্কা ফেলছে… 🎲";
  emit("roll",ch);sync();animateDice();
  setTimeout(()=>{
-  const v=1+Math.floor(Math.random()*6);
+  const v=rollValue(ch);
   G.dice=v;busy=false;
   emit("dice",ch,{value:v});
   if(v===6)G.sixCount++;else G.sixCount=0;
@@ -581,17 +676,36 @@ function doRoll(ch){
   sync();
  },680);
 }
+function rollValue(ch){
+ /* Ludo-King style: six gets likelier the longer you wait, esp. stuck at home */
+ const stuck=G.tokens[ch].every(p=>p<0||p>=56)&&G.tokens[ch].some(p=>p<0);
+ const wait=(G.noSix&&G.noSix[ch])||0;
+ let pSix=1/6;
+ if(stuck)pSix=[1/6,.24,.36,.5,.66,.85,1][Math.min(wait,6)];
+ else if(wait>=9)pSix=.5;else if(wait>=6)pSix=.32;
+ let v;
+ if(Math.random()<pSix)v=6;
+ else v=1+Math.floor(Math.random()*5);
+ if(!G.noSix)G.noSix={angry:0,cherry:0,berry:0};
+ G.noSix[ch]=v===6?0:wait+1;
+ return v;
+}
 function animateDice(){
- const el=$("dice");el.classList.add("rolling");
- clearInterval(diceAnimTimer);
- diceAnimTimer=setInterval(()=>drawDice(1+Math.floor(Math.random()*6)),90);
- setTimeout(()=>{clearInterval(diceAnimTimer);el.classList.remove("rolling");
-  if(G&&G.dice)drawDice(G.dice);},660);
+ if(diceAnimTimer)return;
+ const tick=()=>{
+  if(!G||G.turnPhase!=="anim"||G.dice){
+   clearInterval(diceAnimTimer);diceAnimTimer=null;
+   if(G)diceFace($("dice-"+G.turn),G.dice);
+   return;
+  }
+  diceFace($("dice-"+G.turn),1+Math.floor(Math.random()*6));
+ };
+ diceAnimTimer=setInterval(tick,90);tick();
 }
 function doMove(ch,idx){
  if(!isHostLike()||busy||!G||G.phase!=="playing"||G.turn!==ch||G.turnPhase!=="move")return;
  if(!G.movable.includes(idx))return;
- busy=true;G.turnPhase="anim";G.movable=[];
+ busy=true;G.turnPhase="anim";G.movable=[];G.moving={ch:ch,idx:idx};
  const dice=G.dice;let p=G.tokens[ch][idx];
  const finish=()=>{
   let extra=false,notes=[];
@@ -615,7 +729,7 @@ function doMove(ch,idx){
   if(np>=56){extra=true;emit("home",ch);
    notes.push("🏠 "+CHARS[ch].name+"-এর একটা গুটি ঘরে পৌঁছালো! ("+
     G.tokens[ch].filter(x=>x>=56).length+"/৪)");}
-  busy=false;
+  busy=false;G.moving=null;
   if(G.tokens[ch].every(x=>x>=56)){
    G.phase="ended";G.winner=ch;
    G.msg="👑 "+CHARS[ch].name+" জিতে গেছে! 🎉";
@@ -657,7 +771,7 @@ function showWin(ch){
 }
 
 /* ================= chat + emoji ================= */
-const QUICK=["🙂","🥲","🌚","🤣","😭","🥰","😤","😍","😘","🙏","👍","👏","🔥","💔","❤️","🍒","🫐","🐸","👑","🎲","⭐","🎉","😎","🥳","😱","🫂","🌸","⚔️"];
+const QUICK=["🙂","🥲","🌚","🐸","🤣","😭","😁","👑","😌","💞"];
 QUICK.forEach(e=>{
  const b=document.createElement("button");b.textContent=e;b.title="পাঠাও";
  b.onclick=()=>sendEmoji(e);$("quickEmoTop").appendChild(b);
@@ -667,11 +781,33 @@ function isEmojiOnly(t){
  return x.length>0&&x.length<=8&&!/[\p{L}\p{N}]/u.test(x);
 }
 function showEmoji(ch,text,fromNet){
- if(!isEmojiOnly(text))return;
- floatEmoji(ch,text.trim());
+ if(isEmojiOnly(text))floatEmoji(ch,text.trim());
+ else chatBubble(ch,text);
  if(ch!==myChar)SFX.chat();
  if(isHostLike()&&!fromNet)netBroadcast({t:"chat",ch:ch,text:text});
 }
+function chatBubble(ch,text){
+ if(!$("game").classList.contains("on"))return;
+ const c0={cherry:[3,3],berry:[12,3],angry:[3,12]}[ch]||[7.5,7.5];
+ const[cx,cy]=rotPoint(c0[0],c0[1]);
+ const el=document.createElement("div");el.className="chatBubble";el.textContent=text;
+ el.style.left=(cx/15*100)+"%";el.style.top=(cy/15*100)+"%";
+ el.style.borderColor=CHARS[ch].color;
+ $("boardWrap").appendChild(el);setTimeout(()=>el.remove(),4300);
+}
+$("chatBtn").onclick=()=>{
+ const bar=$("chatBar");bar.classList.toggle("open");SFX.click();
+ if(bar.classList.contains("open"))$("chatInput").focus();
+};
+function sendChatText(){
+ const v=$("chatInput").value.trim().slice(0,90);if(!v)return;
+ $("chatInput").value="";$("chatBar").classList.remove("open");ac();
+ if(mode==="guest"){netSendHost({t:"chat",text:v});showEmoji(myChar,v,true);}
+ else showEmoji(myChar,v,false);
+}
+$("chatSend").onclick=sendChatText;
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChatText();});
+$("menuBtn").onclick=()=>{$("menuOpts").classList.toggle("open");SFX.click();};
 function floatEmoji(ch,text){
  if(!$("game").classList.contains("on"))return;
  const c0={cherry:[3,3],berry:[12,3],angry:[3,12]}[ch]||[7.5,7.5];
@@ -790,7 +926,7 @@ function hostOnData(from,m){
  if(m.t==="ping")return;
  if(m.t==="roll")doRoll(ch);
  else if(m.t==="move")doMove(ch,m.idx|0);
- else if(m.t==="chat")showEmoji(ch,String(m.text||"").slice(0,20),false);
+ else if(m.t==="chat")showEmoji(ch,String(m.text||"").slice(0,90),false);
  else if(m.t==="leave")guestGone(ch,true);
 }
 function guestOnData(from,m){
@@ -818,7 +954,7 @@ function guestOnData(from,m){
  }
  if(m.t==="chat"){
   if(m.ch===myChar)return; /* already shown locally */
-  showEmoji(m.ch,String(m.text||"").slice(0,20),true);return;
+  showEmoji(m.ch,String(m.text||"").slice(0,90),true);return;
  }
  if(m.t==="ping")return;
 }
@@ -996,12 +1132,12 @@ $("joinBtn").onclick=()=>{
 $("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").click();});
 
 /* ================= in-game actions ================= */
-$("rollBtn").onclick=()=>{
+function onDiceTap(ch){
  ac();
- if(!G||G.turn!==myChar||G.turnPhase!=="roll")return;
+ if(!G||ch!==myChar||G.turn!==myChar||G.turnPhase!=="roll")return;
  if(mode==="guest"){SFX.click();netSendHost({t:"roll"});}
  else doRoll(myChar);
-};
+}
 function onTokenTap(ch,i){
  ac();
  if(!G||ch!==myChar||G.turn!==myChar||G.turnPhase!=="move"||!G.movable.includes(i))return;
