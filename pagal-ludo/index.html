@@ -9,7 +9,8 @@
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js';document.head.appendChild(s);"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--angry:#22c55e;--cherry:#f43f6e;--berry:#8b5cf6;--gold:#f5b921;--ink:#fff7e8}
+:root{--angry:#22c55e;--cherry:#f43f6e;--berry:#8b5cf6;--gold:#f5b921;--ink:#fff7e8;
+ --board:min(100vw,calc(100vh - 248px));--board:min(100vw,calc(100dvh - 248px))}
 html,body{margin:0;padding:0;min-height:100%}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;color:var(--ink);
  background:radial-gradient(900px 500px at 15% -5%,rgba(34,197,94,.35),transparent 60%),
@@ -77,8 +78,8 @@ body.game-on{background:
  radial-gradient(800px 500px at 50% 0%,rgba(59,130,246,.45),transparent 65%),
  linear-gradient(165deg,#1e3a8a,#172554 60%,#111827)}
 body.game-on .wrap{max-width:none;padding:0}
-#game.on{display:flex;flex-direction:column;height:100dvh}
-.diceStrip{position:relative;width:min(100vw,calc(100dvh - 248px));height:66px;margin:0 auto;flex:none}
+#game.on{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.diceStrip{position:relative;width:var(--board);height:66px;margin:0 auto;flex:none}
 .diceSlot{position:absolute;top:4px;width:104px;height:58px;border-radius:13px;cursor:default;
  display:flex;align-items:center;gap:7px;padding:5px 8px;border:3px solid rgba(255,255,255,.25);
  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));transition:box-shadow .2s,opacity .2s}
@@ -153,7 +154,7 @@ body.game-on .wrap{max-width:none;padding:0}
 #chatBtn .badge{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;
  background:#f43f6e;border:2px solid #1b1035;display:none}
 #chatBtn.unread .badge{display:block}
-#boardWrap{position:relative;width:min(100vw,calc(100dvh - 248px));aspect-ratio:1;margin:auto;border-radius:8px;flex:none;
+#boardWrap{position:relative;width:var(--board);height:var(--board);aspect-ratio:1;margin:auto;border-radius:8px;flex:none;
  background:#fff8ec;box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 0 0 3px rgba(120,72,20,.35);overflow:hidden}
 #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
 .cell{border:.5px solid rgba(90,60,30,.35);background:#fffdf6;position:relative;
@@ -239,6 +240,15 @@ body.game-on .wrap{max-width:none;padding:0}
 .winbox h2{margin:4px 0;font-size:30px}
 .confetti{position:fixed;top:-4vh;z-index:59;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+@media (max-height:640px){
+ :root{--board:min(100vw,calc(100vh - 188px));--board:min(100vw,calc(100dvh - 188px))}
+ .gameTop{padding:2px 6px}.quickTop button{width:36px;height:36px;font-size:20px}
+ .gameTop .iconbtn{width:34px;height:34px}
+ .diceStrip{height:50px}.diceSlot{height:46px;width:92px;top:2px}
+ .diceSlot .pin{width:27px;height:27px}.diceSlot .pin span{font-size:14px}
+ .diceSlot .diceFace{width:37px;height:37px}
+ #menuBar{height:44px}#menuBtn{width:36px;height:36px}#menuOpts button{height:36px}
+}
 .footer{text-align:center;font-size:12.5px;opacity:.75;margin-top:16px}
 /* ---------- chat ---------- */
 #chatCard{display:none}
