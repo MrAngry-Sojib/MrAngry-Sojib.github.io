@@ -152,10 +152,12 @@ body.game-on .wrap{max-width:none;padding:0}
 .cell.home-berry{background:#ddd6fe}.cell.home-trio{background:#fde68a}
 .cell.start-angry{background:var(--angry);color:#fff}.cell.start-cherry{background:var(--cherry);color:#fff}
 .cell.start-berry{background:var(--berry);color:#fff}.cell.start-trio{background:var(--gold);color:#fff}
-.yard{position:absolute;width:40%;height:40%;padding:2.2%;z-index:2}
+.yard{position:absolute;width:40%;height:40%;padding:1.4%;z-index:2;background:#fff8ec}
 .yard .inner{position:relative;width:100%;height:100%;border-radius:14px;background:rgba(255,255,255,.92);
  border:3px solid;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:box-shadow .25s}
-.yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow)}
+.yard.turn .inner{box-shadow:0 0 0 3px #fff,0 0 22px 6px var(--glow);animation:yardPulse 1s ease-in-out infinite alternate}
+@keyframes yardPulse{from{box-shadow:0 0 0 3px #fff,0 0 12px 2px var(--glow)}
+ to{box-shadow:0 0 0 3px #fff,0 0 26px 8px var(--glow)}}
 .yard img.face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
  transform:scale(1.12);filter:drop-shadow(0 4px 7px rgba(0,0,0,.35))}
 .yard .ynm{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:3;font-weight:900;
@@ -166,8 +168,10 @@ body.game-on .wrap{max-width:none;padding:0}
 .yard .slots{position:absolute;inset:auto 0 4% 0;display:flex;justify-content:center;gap:16%}
 .yard .slotc{width:15%;aspect-ratio:1;border-radius:50%;border:2.5px dashed;background:rgba(255,255,255,.7)}
 #yard-cherry{left:0;top:0}#yard-berry{right:0;top:0}#yard-angry{left:0;bottom:0}#yard-trio{right:0;bottom:0}
-#yard-trio .trioimgs{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
-#yard-trio .trioimgs img{height:104%;object-fit:contain;margin:0 -8%}
+#yard-trio .trioimgs{position:absolute;inset:0 0 9% 0;display:flex;align-items:flex-end;justify-content:center}
+#yard-trio .trioimgs img{width:34%;height:96%;object-fit:contain;margin:0 -3.5%;
+ filter:drop-shadow(0 4px 7px rgba(0,0,0,.35))}
+#yard-trio .trioimgs img.mid{width:38%;height:104%;z-index:1}
 #centerHome{position:absolute;left:40%;top:40%;width:20%;height:20%;z-index:2}
 #centerHome .tri{position:absolute;inset:0}
 #centerHome .t-cherry{background:#fda4af;clip-path:polygon(0 0,50% 50%,0 100%)}
@@ -180,7 +184,7 @@ body.game-on .wrap{max-width:none;padding:0}
 .token{position:absolute;z-index:5;width:5.6%;aspect-ratio:1;border-radius:50%;
  border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;cursor:default;transform:translate(-50%,-58%);
  font-size:clamp(10px,3.2vw,16px);box-shadow:0 3px 7px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,0,0,.3);
- transition:left .24s ease,top .24s ease;user-select:none}
+ transition:left .23s cubic-bezier(.45,.05,.35,1),top .23s cubic-bezier(.45,.05,.35,1);user-select:none}
 .token.movable{cursor:pointer;animation:pulse .65s ease-in-out infinite alternate;z-index:8}
 @keyframes pulse{from{transform:translate(-50%,-58%) scale(1)}to{transform:translate(-50%,-72%) scale(1.22)}}
 .controlRow{width:100vw;margin:0;flex:none;height:88px;
@@ -507,22 +511,23 @@ const cellEls=[];
    if(idx>=0&&SAFE.has(idx))d.textContent="★";
    if((r===6&&c===2)||(r===2&&c===8)||(r===8&&c===12)||(r===12&&c===6))d.textContent="➤";
   }
-  cells.appendChild(d);cellEls.push({el:d,r:r,c:c});
+  cells.appendChild(d);cellEls.push({el:d,r:r,c:c,arm:inArm&&!inCenter});
  }
  const yards=$("yards");
  ORDER.forEach(ch=>{
   const y=document.createElement("div");y.className="yard";y.id="yard-"+ch;
   y.style.setProperty("--glow",CHARS[ch].color);
-  y.innerHTML='<div class="inner" style="border-color:'+CHARS[ch].color+';background:'+CHARS[ch].color+'22">'+
+  const pastel={angry:"#dcfce7",cherry:"#ffe4e6",berry:"#ede9fe"}[ch];
+  y.innerHTML='<div class="inner" style="border-color:'+CHARS[ch].color+';background:'+pastel+'">'+
    '<img class="face" src="'+CHARS[ch].img+'" alt="'+CHARS[ch].name+'">'+
    '<div class="ynm" style="color:'+CHARS[ch].dark+'">'+CHARS[ch].emoji+" "+CHARS[ch].name+"</div>"+
    '</div>';
   yards.appendChild(y);
  });
  const trio=document.createElement("div");trio.className="yard";trio.id="yard-trio";
- trio.innerHTML='<div class="inner" style="border-color:#f5b921;background:rgba(245,185,33,.16)">'+
+ trio.innerHTML='<div class="inner" style="border-color:#f5b921;background:#fef3c7">'+
   '<div class="trioimgs"><img src="'+CHARS.angry.img+'" alt="Angry">'+
-  '<img src="'+CHARS.cherry.img+'" alt="Cherry"><img src="'+CHARS.berry.img+'" alt="Berry"></div>'+
+  '<img class="mid" src="'+CHARS.cherry.img+'" alt="Cherry"><img src="'+CHARS.berry.img+'" alt="Berry"></div>'+
   '<div class="ynm" style="color:#92400e">🌸 Pagal Trio</div>'+
   '</div>';
  yards.appendChild(trio);
@@ -589,7 +594,8 @@ function applyOrientation(){
    if(st[0]===o.r&&st[1]===o.c)kind="start-"+occupant[seat];
    else if(HOME_COL[seat].some(q=>q[0]===o.r&&q[1]===o.c))kind="home-"+occupant[seat];
   }
-  if(o.el.className!=="cell "+kind)o.el.className="cell "+kind;
+  const cls=o.arm?("cell "+kind):"";
+  if(o.el.className!==cls)o.el.className=cls;
  });
  Object.keys(map).forEach(k=>{
   const c=SEATS[map[k]].centre;
